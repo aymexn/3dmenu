@@ -1,0 +1,281 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif: var(--font-serif-display), Georgia, "Times New Roman", serif;
+}
+
+:root {
+  --bg-obsidian: #050507;
+  --bg-charcoal: #101015;
+  --bg-elevated: #181820;
+  --text-white: #faf9f6;
+  --accent-gold: #f5b942;
+  --accent-ember: #e86f2d;
+  --accent-cobalt: #2f7cf6;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-standard: cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+/* First rule sets dark background immediately to prevent any white flash. */
+html,
+body {
+  background-color: var(--bg-obsidian);
+  color: var(--text-white);
+  color-scheme: dark;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Subtle fixed film grain overlay to unify dark media and eliminate banding. */
+.page-grain {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.42;
+  background-size: 200px 200px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.065'/%3E%3C/svg%3E");
+}
+
+/* Reusable single material: liquid-glass surface with gradient hairline rim. */
+.liquid-glass {
+  position: relative;
+  overflow: hidden;
+  border: none;
+  background: rgba(255, 255, 255, 0.02);
+  background-blend-mode: luminosity;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.09);
+}
+
+.liquid-glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, var(--rim-a, 0.36)) 0%,
+    rgba(255, 255, 255, var(--rim-b, 0.12)) 24%,
+    rgba(255, 255, 255, 0.02) 50%,
+    rgba(255, 255, 255, var(--rim-b, 0.12)) 78%,
+    rgba(255, 255, 255, var(--rim-a, 0.3)) 100%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+
+.liquid-glass-dark {
+  background: rgba(12, 12, 14, 0.62);
+  --rim-a: 0.24;
+  --rim-b: 0.08;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .liquid-glass,
+  .liquid-glass-dark {
+    background: rgba(21, 21, 21, 0.9);
+  }
+}
+
+/* Tactile text-roll CTA with rotating circular arrow chip. */
+.btn-roll {
+  transition:
+    background-color 0.3s var(--ease-standard),
+    transform 0.22s var(--ease-out-expo),
+    box-shadow 0.3s ease;
+}
+
+.btn-roll:hover {
+  transform: translateY(-1px);
+}
+
+.btn-roll:active {
+  transform: scale(0.98);
+}
+
+.btn-roll__window {
+  display: block;
+  height: 20px;
+  overflow: hidden;
+  line-height: 20px;
+}
+
+.btn-roll__track {
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.5s var(--ease-standard);
+}
+
+.btn-roll__track > span {
+  display: block;
+  height: 20px;
+  white-space: nowrap;
+}
+
+.btn-roll:hover .btn-roll__track,
+.btn-roll:focus-visible .btn-roll__track {
+  transform: translateY(-50%);
+}
+
+.btn-roll__chip svg {
+  transition: transform 0.5s var(--ease-standard);
+}
+
+.btn-roll:hover .btn-roll__chip svg,
+.btn-roll:focus-visible .btn-roll__chip svg {
+  transform: rotate(-45deg);
+}
+
+/* Staggered blur-rise entrance choreography (rest state always visible). */
+@keyframes blur-rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--rise, 22px));
+    filter: blur(var(--blur, 10px));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+}
+
+@keyframes fade-rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--rise, 16px));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fade-down {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes settle-zoom {
+  from {
+    transform: scale(1.06);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes studio-breathe {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 0.4;
+  }
+  50% {
+    transform: scale(1.05) rotate(3deg);
+    opacity: 0.65;
+  }
+}
+
+.in-blur {
+  animation: blur-rise var(--dur, 0.95s) var(--ease-out-expo) var(--d, 0ms) both;
+}
+
+.in-fade {
+  animation: fade-rise var(--dur, 0.85s) var(--ease-out-expo) var(--d, 0ms) both;
+}
+
+.in-down {
+  animation: fade-down 0.75s var(--ease-out-expo) var(--d, 0ms) both;
+}
+
+.in-zoom {
+  animation: settle-zoom 1.6s var(--ease-out-expo) both;
+}
+
+.animate-studio-breathe {
+  animation: studio-breathe 12s ease-in-out infinite;
+}
+
+@layer utilities {
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Tactile molten-amber gradient primary CTA */
+.cta-amber {
+  background: linear-gradient(135deg, #ffd066 0%, #f5b942 48%, #e87a2e 100%);
+  color: #050507;
+  box-shadow:
+    0 12px 36px rgba(245, 185, 66, 0.32),
+    0 0 0 1px rgba(255, 224, 150, 0.35) inset;
+}
+
+.cta-amber:hover {
+  box-shadow:
+    0 16px 44px rgba(245, 185, 66, 0.44),
+    0 0 0 1px rgba(255, 240, 195, 0.5) inset;
+}
+
+@keyframes ember-float {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.9;
+  }
+  80% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translate3d(14px, -160px, 0);
+    opacity: 0;
+  }
+}
+
+.animate-ember-float {
+  animation: ember-float var(--ember-dur, 7s) ease-in-out var(--ember-delay, 0s) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .in-blur,
+  .in-fade,
+  .in-down,
+  .in-zoom,
+  .animate-studio-breathe,
+  .animate-ember-float {
+    animation: none !important;
+  }
+
+  .btn-roll,
+  .btn-roll__track,
+  .btn-roll__chip svg {
+    transition: none !important;
+  }
+}
+
+model-viewer::part(default-progress-bar) {
+  display: none;
+}

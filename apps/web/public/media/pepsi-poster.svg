@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 800" role="img" aria-label="Studio silhouette preview of a 330 ml Pepsi can">
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="46%" r="58%">
+      <stop offset="0%" stop-color="#28231A" />
+      <stop offset="55%" stop-color="#141414" />
+      <stop offset="100%" stop-color="#0A0A0A" />
+    </radialGradient>
+    <radialGradient id="floorShadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0.88" />
+      <stop offset="65%" stop-color="#000000" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="canBody" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0D1016" />
+      <stop offset="18%" stop-color="#364258" />
+      <stop offset="32%" stop-color="#8A98B0" />
+      <stop offset="46%" stop-color="#1E2532" />
+      <stop offset="72%" stop-color="#0E131D" />
+      <stop offset="88%" stop-color="#C8A45D" stop-opacity="0.48" />
+      <stop offset="100%" stop-color="#0A0C12" />
+    </linearGradient>
+    <linearGradient id="canRim" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#4A4D55" />
+      <stop offset="28%" stop-color="#E6E9EE" />
+      <stop offset="56%" stop-color="#6B707A" />
+      <stop offset="85%" stop-color="#C8A45D" />
+      <stop offset="100%" stop-color="#3B3E45" />
+    </linearGradient>
+    <linearGradient id="goldAccent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#C8A45D" stop-opacity="0" />
+      <stop offset="50%" stop-color="#C8A45D" stop-opacity="0.8" />
+      <stop offset="100%" stop-color="#C8A45D" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+
+  <rect width="640" height="800" fill="url(#bgGlow)" />
+
+  <!-- Subtle architectural grid rings -->
+  <ellipse cx="320" cy="596" rx="220" ry="44" fill="none" stroke="#C8A45D" stroke-opacity="0.16" stroke-width="1" />
+  <ellipse cx="320" cy="596" rx="160" ry="30" fill="none" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="1" />
+  <ellipse cx="320" cy="598" rx="126" ry="26" fill="url(#floorShadow)" />
+
+  <!-- Metallic 330ml can silhouette (exact 0.066 : 0.115 ratio ≈ 1 : 1.74) -->
+  <g transform="translate(222, 238)">
+    <!-- Lower taper -->
+    <path d="M12 342 L26 358 Q98 378 170 358 L184 342 Z" fill="url(#canRim)" />
+    <!-- Main cylinder -->
+    <path d="M0 30 L0 330 Q0 344 12 346 Q98 370 184 346 Q196 344 196 330 L196 30 Z" fill="url(#canBody)" />
+    <!-- Subtle equatorial specular band -->
+    <path d="M0 176 Q98 198 196 176 L196 196 Q98 218 0 196 Z" fill="#FFFFFF" fill-opacity="0.07" />
+    <path d="M0 184 Q98 206 196 184" fill="none" stroke="url(#goldAccent)" stroke-width="1.6" />
+    <!-- Upper shoulder taper -->
+    <path d="M0 30 Q4 12 18 4 L178 4 Q192 12 196 30 Q98 52 0 30 Z" fill="url(#canRim)" />
+    <!-- Top rim ellipse -->
+    <ellipse cx="98" cy="4" rx="80" ry="15" fill="#23252A" stroke="#D7DCE4" stroke-opacity="0.7" stroke-width="2" />
+    <ellipse cx="98" cy="4" rx="64" ry="10.5" fill="#15171C" stroke="#C8A45D" stroke-opacity="0.45" stroke-width="1" />
+    <!-- Pull tab silhouette -->
+    <rect x="86" y="-2" width="24" height="12" rx="5" fill="none" stroke="#D5DAE2" stroke-width="2" />
+    <!-- Minimal abstract emblem on front -->
+    <circle cx="98" cy="186" r="34" fill="#0B0D12" fill-opacity="0.55" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.2" />
+    <path d="M68 188 Q98 168 128 182" fill="none" stroke="#C8A45D" stroke-opacity="0.85" stroke-width="2.2" />
+    <path d="M68 194 Q98 212 128 192" fill="none" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="1.6" />
+  </g>
+
+  <!-- Minimal technical callouts -->
+  <g stroke="#C8A45D" stroke-opacity="0.5" stroke-width="1">
+    <line x1="454" y1="242" x2="454" y2="594" />
+    <line x1="446" y1="242" x2="462" y2="242" />
+    <line x1="446" y1="594" x2="462" y2="594" />
+  </g>
+  <text x="472" y="424" fill="#C8A45D" font-family="system-ui, -apple-system, sans-serif" font-size="14" letter-spacing="2">11.5 CM</text>
+  <text x="320" y="676" text-anchor="middle" fill="#FFFFFF" fill-opacity="0.58" font-family="system-ui, -apple-system, sans-serif" font-size="13" letter-spacing="4">STUDIO PLACEHOLDER • 330 ML</text>
+</svg>

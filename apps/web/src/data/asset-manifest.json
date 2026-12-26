@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-26T22:30:32.516Z",
+  "generator": "scripts/process-assets.mjs",
+  "assets": {
+    "pepsi-can": {
+      "productId": "pepsi-can",
+      "modelKey": "pepsi",
+      "status": "ready",
+      "glbPath": "/models/pepsi.glb",
+      "usdzPath": "/models/pepsi.usdz",
+      "glbAvailable": true,
+      "usdzAvailable": false,
+      "version": "5e06b2ef86",
+      "sourceFile": "raw-assets/pepsi.glb",
+      "usdzSourceFile": null,
+      "report": {
+        "originalSizeBytes": 2178148,
+        "optimizedSizeBytes": 528252,
+        "triangleCount": 34342,
+        "boundingBox": {
+          "min": [
+            -0.0298,
+            0,
+            -0.0292
+          ],
+          "max": [
+            0.0298,
+            0.146,
+            0.0292
+          ],
+          "size": [
+            0.0597,
+            0.146,
+            0.0585
+          ]
+        },
+        "actualDimensions": {
+          "width": 0.0597,
+          "height": 0.146,
+          "depth": 0.0585
+        },
+        "expectedDimensions": {
+          "width": 0.06,
+          "height": 0.146,
+          "depth": 0.059
+        },
+        "scaleValidationStatus": "ok",
+        "scaleNotes": [
+          "Applied documented uniform scale factor 0.18139× to output copy (0.8049m -> 0.1460m). Photogrammetry scan exported at 0.8049m height (~5.51× real sleek 330 ml EU Pepsi can). Uniformly scaled to 0.146m height preserving exact 2.45:1 proportions and Y=0 origin.",
+          "Node \"3DModel\" has non-uniform or non-unit scale [0.073, 0.073, 0.073]."
+        ],
+        "textures": [
+          {
+            "name": "3DModel",
+            "mimeType": "image/webp",
+            "width": 1024,
+            "height": 1024,
+            "byteLength": 68708
+          }
+        ],
+        "warnings": [
+          "Width (X) mismatch: actual 0.329m vs expected 0.060m (448.3% off). Check units, node transforms, and geometry bounds.",
+          "Height (Y) mismatch: actual 0.805m vs expected 0.146m (451.3% off). Check units, node transforms, and geometry bounds.",
+          "Depth (Z) mismatch: actual 0.323m vs expected 0.059m (446.6% off). Check units, node transforms, and geometry bounds.",
+          "No matching pepsi.usdz found in /raw-assets. iOS Quick Look will be unavailable until provided."
+        ],
+        "errors": [],
+        "optimizationsApplied": [
+          "documented-uniform-scale-0.18139x",
+          "meshopt-compression",
+          "webp-texture-compression",
+          "texture-resize-max-1024px",
+          "geometry-preserved-no-simplify"
+        ],
+        "processedAt": "2026-12-26T22:30:32.514Z"
+      }
+    }
+  }
+}

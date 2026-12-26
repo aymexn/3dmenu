@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Next.js
+apps/web/.next/
+apps/web/out/
+apps/web/next-env.d.ts
+
+# Remotion / Video studio
+apps/video-studio/out/
+apps/video-studio/.remotion/
+apps/video-studio/public/models/*.glb
+apps/video-studio/public/models/*.usdz
+
+# Processed/temporary build outputs
+*.tsbuildinfo
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Environment files
+.env
+.env*.local
+
+# Raw binary source assets (keep documentation tracked)
+raw-assets/*.glb
+raw-assets/*.gltf
+raw-assets/*.usdz
+raw-assets/*.bin
+apps/3DModel.glb

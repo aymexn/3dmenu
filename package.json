@@ -1,0 +1,32 @@
+{
+  "name": "bw-burger-mons-webar",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Black & White Burger Mons — Zero-install WebAR food experience and isolated Remotion video studio",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=@bw-mons/web",
+    "build": "npm run build --workspace=@bw-mons/web",
+    "start": "npm run start --workspace=@bw-mons/web",
+    "typecheck": "npm run typecheck --workspace=@bw-mons/web && npm run typecheck --workspace=@bw-mons/video-studio",
+    "typecheck:web": "npm run typecheck --workspace=@bw-mons/web",
+    "typecheck:video": "npm run typecheck --workspace=@bw-mons/video-studio",
+    "assets:process": "node scripts/process-assets.mjs",
+    "assets:inspect": "node scripts/process-assets.mjs --inspect-only",
+    "video:studio": "npm run studio --workspace=@bw-mons/video-studio",
+    "video:render": "node scripts/render-video.mjs",
+    "video:render:square": "node scripts/render-video.mjs --format=square",
+    "video:render:all": "node scripts/render-video.mjs --format=all",
+    "verify": "node scripts/verify-web.mjs"
+  },
+  "devDependencies": {
+    "@gltf-transform/cli": "^4.5.1",
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "meshoptimizer": "^1.3.0",
+    "sharp": "^0.35.6"
+  }
+}
