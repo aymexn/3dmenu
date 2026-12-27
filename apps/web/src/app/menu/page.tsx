@@ -3,26 +3,49 @@ import { useEffect, useRef, useState } from "react";
 import type { ModelViewerElement } from "@/features/ar/model-viewer";
 import s from "./menu.module.css";
 
-const items = [
-  [
-    "Original",
-    "smash-west-coast.png",
-    "Pain doré, double smash et cheddar.",
-    "Golden bun, double smash and cheddar.",
-  ],
-  [
-    "Big Smash",
-    "Big-smash.webp",
-    "Pain noir, smash, cornichons et salade.",
-    "Black bun, smash patties, pickles and lettuce.",
-  ],
-  [
-    "West Coast",
-    "West-coast.webp",
-    "Pain aux graines, cheddar et salade.",
-    "Seeded bun, cheddar and lettuce.",
-  ],
-] as const;
+import { burgers as items, type Burger } from "@/data/burgers";
+import { useId } from "react";
+
+function Thumbnail({ item }: { item: Burger }) {
+  const id = useId();
+  return (
+    <svg
+      viewBox={item.category === "Kiddie" ? "44 61 119 119" : "16 27 180 157"}
+      aria-hidden="true"
+    >
+      <defs>
+        <clipPath id={id}>
+          <path d={item.outline} />
+        </clipPath>
+      </defs>
+      <image
+        href={"/media/" + item.file}
+        width="210"
+        height="210"
+        clipPath={"url(#" + id + ")"}
+      />
+    </svg>
+  );
+}
+function Arrow({ back = false }: { back?: boolean }) {
+  return (
+    <svg
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      style={{ transform: back ? "rotate(180deg)" : undefined }}
+    >
+      <path d="M4 12h16M13 5l7 7-7 7" />
+    </svg>
+  );
+}
+const wrap = (i: number) => (i + items.length) % items.length;
 export default function Menu() {
   const [index, select] = useState(0),
     [en, english] = useState(false);
@@ -33,7 +56,62 @@ export default function Menu() {
     [pending, request] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null),
     viewer = useRef<ModelViewerElement>(null);
-  const [name, file, fr, eng] = items[index]!;
+
+  const current = items[index]!;
+  const { name, file, fr, en: eng, model, category } = current;
+  const gesture = useRef<{ x: number; y: number } | null>(null);
+  const swiped = useRef(false);
+  useEffect(() => {
+    function navigate(event: KeyboardEvent) {
+      if (
+        dialog.current?.open ||
+        event.target === viewer.current ||
+        event.altKey ||
+        event.metaKey ||
+        event.ctrlKey
+      )
+        return;
+      if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+        event.preventDefault();
+        choose(wrap(index + (event.key === "ArrowRight" ? 1 : -1)));
+      }
+    }
+    window.addEventListener("keydown", navigate);
+    return () => window.removeEventListener("keydown", navigate);
+  }, [index]);
+  const swipe = {
+    onTouchStart: (event: React.TouchEvent) => {
+      swiped.current = false;
+      const touch = event.touches[0];
+      gesture.current =
+        touch && event.touches.length === 1
+          ? { x: touch.clientX, y: touch.clientY }
+          : null;
+    },
+    onTouchEnd: (event: React.TouchEvent) => {
+      const start = gesture.current,
+        end = event.changedTouches[0];
+      gesture.current = null;
+      if (!start || !end) return;
+      const dx = end.clientX - start.x,
+        dy = end.clientY - start.y;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        swiped.current = true;
+        choose(wrap(index + (dx < 0 ? 1 : -1)));
+      }
+    },
+    onClickCapture: (event: React.MouseEvent) => {
+      if (swiped.current && event.detail > 0) {
+        event.preventDefault();
+        event.stopPropagation();
+        swiped.current = false;
+      }
+    },
+    onPointerDown: () => {
+      swiped.current = false;
+    },
+  };
+
   const t = (a: string, b: string) => (en ? b : a);
   function choose(i: number) {
     select(i);
@@ -128,24 +206,36 @@ export default function Menu() {
             </svg>
           </button>
         </header>
-        <div className={s.product}>
+        <div className={s.product} {...(mode === "ready" ? {} : swipe)}>
           {mode !== "ready" && (
-            <button
+            <div
               key={file}
-              aria-label={name + " 3D"}
               className={s.photo}
               style={{
                 backgroundImage: "url(/media/" + file + ")",
-                top: index === 0 ? "44%" : "49%",
+                top:
+                  category === "Kiddie"
+                    ? "41%"
+                    : category === "Smash"
+                      ? "44%"
+                      : "49%",
               }}
-              onClick={() => setMode("loading")}
-            />
+              role="img"
+              aria-label={name}
+            >
+              {model && (
+                <button
+                  aria-label={name + " 3D"}
+                  onClick={() => setMode("loading")}
+                />
+              )}
+            </div>
           )}
-          {(mode === "loading" || mode === "ready") && (
+          {model && (mode === "loading" || mode === "ready") && (
             <model-viewer
               key={"model-" + file}
               ref={viewer}
-              src={"/models/" + file.split(".")[0] + ".glb"}
+              src={"/models/" + model + ".glb"}
               alt={name}
               camera-controls
               ar
@@ -160,75 +250,141 @@ export default function Menu() {
             </model-viewer>
           )}
         </div>
-        <button
-          className={s.spin}
-          onClick={() =>
-            mode === "ready" ? choose(index) : setMode("loading")
-          }
-        >
-          {mode === "photo" ? (
-            <svg width="116" viewBox="0 0 116 34">
-              <path
-                d="M20 6C-18 15 3 31 78 28l-5 -5m5 5-5 5M85 27C122 23 125 11 96 6"
-                fill="none"
-                stroke="black"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-              />
-              <text x="58" y="17" textAnchor="middle" fontSize="18">
-                360°
-              </text>
-            </svg>
-          ) : mode === "loading" ? (
-            "3D…"
-          ) : mode === "ready" ? (
-            "Photo"
+        <div className={s.controls}>
+          <button
+            className={s.arrow}
+            aria-label={t("Burger précédent", "Previous burger")}
+            onClick={() => choose(wrap(index - 1))}
+          >
+            <Arrow back />
+          </button>
+          {model ? (
+            <button
+              className={s.spin}
+              onClick={() =>
+                mode === "ready" ? choose(index) : setMode("loading")
+              }
+            >
+              {mode === "photo" ? (
+                <svg width="116" viewBox="0 0 116 34">
+                  <path
+                    d="M20 6C-18 15 3 31 78 28l-5 -5m5 5-5 5M85 27C122 23 125 11 96 6"
+                    fill="none"
+                    stroke="black"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                  />
+                  <text x="58" y="17" textAnchor="middle" fontSize="18">
+                    360°
+                  </text>
+                </svg>
+              ) : mode === "loading" ? (
+                "3D…"
+              ) : mode === "ready" ? (
+                "Photo"
+              ) : (
+                t("Réessayer en 3D", "Retry 3D")
+              )}
+            </button>
           ) : (
-            t("Réessayer en 3D", "Retry 3D")
+            <span className={s.family}>{category}</span>
           )}
-        </button>
+          <button
+            className={s.arrow}
+            aria-label={t("Burger suivant", "Next burger")}
+            onClick={() => choose(wrap(index + 1))}
+          >
+            <Arrow />
+          </button>
+        </div>
       </section>
       <section className={s.tray}>
         <div className={s.row}>
-          <h1 aria-live="polite">{name}</h1>
+          <h1
+            aria-live="polite"
+            style={{
+              fontSize:
+                "min(" + Math.min(14, 142 / name.length) + "cqw, 6.6dvh)",
+            }}
+          >
+            {name}
+          </h1>
           <button aria-label="Info" onClick={() => open("info")}>
             <span>i</span>
           </button>
         </div>
-        <div className={s.cards}>
-          {items.map(([label], i) => (
-            <button
-              key={label}
-              aria-label={label}
-              aria-pressed={i === index}
-              onClick={() => choose(i)}
-            >
-              <span style={{ backgroundPositionX: [8.5, 50, 91.5][i] + "%" }} />
-            </button>
-          ))}
+        <div className={s.gallery} {...swipe}>
+          <div className={s.cards}>
+            {[-1, 0, 1].map((offset) => {
+              const i = wrap(index + offset);
+              const item = items[i]!;
+              return (
+                <button
+                  key={offset}
+                  aria-label={item.name}
+                  aria-pressed={i === index}
+                  onClick={() => choose(i)}
+                >
+                  <Thumbnail item={item} />
+                </button>
+              );
+            })}
+          </div>
+          <div className={s.position}>
+            <span>{String(index + 1).padStart(2, "0")}</span>
+            <div>
+              <i
+                style={{
+                  transform: "translateX(" + index * 100 + "%)",
+                  width: 100 / items.length + "%",
+                }}
+              />
+            </div>
+            <span>{items.length}</span>
+          </div>
         </div>
-        <button
-          className={s.action}
-          onClick={place}
-          disabled={mode === "loading"}
-        >
-          <svg
-            width="29"
-            height="31"
-            viewBox="0 0 30 32"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinejoin="round"
+        {model ? (
+          <button
+            className={s.action}
+            onClick={place}
+            disabled={mode === "loading"}
           >
-            <path d="M15 2 28 9V23L15 30 2 23V9ZM2 9l13 7 13-7M15 16v14" />
-          </svg>
-          {pending
-            ? mode === "loading"
-              ? t("Chargement…", "Loading…")
-              : t("Lancer la RA", "Start AR")
-            : t("Voir sur ma table", "View on my table")}
-        </button>
+            <svg
+              width="29"
+              height="31"
+              viewBox="0 0 30 32"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinejoin="round"
+            >
+              <path d="M15 2 28 9V23L15 30 2 23V9ZM2 9l13 7 13-7M15 16v14" />
+            </svg>
+            {pending
+              ? mode === "loading"
+                ? t("Chargement…", "Loading…")
+                : t("Lancer la RA", "Start AR")
+              : t("Voir sur ma table", "View on my table")}
+          </button>
+        ) : (
+          <button className={s.action} onClick={() => open("menu")}>
+            <svg width="21" height="21" viewBox="0 0 21 21" aria-hidden="true">
+              {[0, 12].map((x) =>
+                [0, 12].map((y) => (
+                  <rect
+                    key={x + y * 30}
+                    x={x}
+                    y={y}
+                    width="9"
+                    height="9"
+                    rx="2"
+                  />
+                )),
+              )}
+            </svg>
+            {t("Tous les burgers", "All burgers")}
+          </button>
+        )}
       </section>
       <dialog
         ref={dialog}
@@ -246,23 +402,38 @@ export default function Menu() {
         <h2>{panel === "menu" ? "Menu" : name}</h2>
         {panel === "menu" ? (
           <nav>
-            {items.map(([label], i) => (
-              <button key={label} onClick={() => choose(i)}>
-                {label}
-              </button>
+            {(["Signatures", "Smash", "Kiddie"] as const).map((group) => (
+              <section key={group}>
+                <h3>{group}</h3>
+                <div>
+                  {items.map(
+                    (item, i) =>
+                      item.category === group && (
+                        <button
+                          key={item.file}
+                          aria-pressed={i === index}
+                          onClick={() => choose(i)}
+                        >
+                          <Thumbnail item={item} />
+                          {item.name}
+                        </button>
+                      ),
+                  )}
+                </div>
+              </section>
             ))}
-            <a href="/item/pepsi">Pepsi · 3D</a>
-            <a href="/welcome">{t("Accueil", "Welcome")}</a>
           </nav>
         ) : panel === "info" ? (
           <>
             <p>{en ? eng : fr}</p>
-            <p>
-              {t(
-                "Aperçu 3D estimé à partir d’une photo. Diamètre indicatif de 12 cm.",
-                "3D preview estimated from one photo. Approximate diameter of 12 cm.",
-              )}
-            </p>
+            {model && (
+              <p>
+                {t(
+                  "Aperçu 3D estimé à partir d’une photo. Diamètre indicatif de 12 cm.",
+                  "3D preview estimated from one photo. Approximate diameter of 12 cm.",
+                )}
+              </p>
+            )}
           </>
         ) : (
           <p>

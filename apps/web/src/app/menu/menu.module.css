@@ -76,7 +76,9 @@
   background-size: 100% auto;
   background-repeat: no-repeat;
   mask-image:
-    linear-gradient(transparent 17.6%, black 22%, black 80%, transparent 91%),
+    linear-gradient(135deg, transparent 22.8%, black 28%),
+    linear-gradient(225deg, transparent 23.4%, black 29%),
+    linear-gradient(transparent 10%, black 18%, black 80%, transparent 91%),
     linear-gradient(90deg, transparent, black 10%, black 86%, transparent);
   mask-composite: intersect;
   animation: appear 0.32s ease-out;
@@ -96,7 +98,7 @@
   border-radius: 26px 26px 0 0;
   padding: 2.7dvh 5.4vw calc(3dvh + env(safe-area-inset-bottom));
   display: grid;
-  gap: 2.9dvh;
+  gap: 2dvh;
 }
 .row h1,
 .root h2 {
@@ -125,11 +127,9 @@
 .cards button[aria-pressed="true"] {
   box-shadow: inset 0 0 0 2.5px white;
 }
-.cards span {
-  width: min(92cqw, 109cqh);
-  aspect-ratio: 1.19;
-  background: url(/media/cards.jpg) center 84.5% / 379% auto no-repeat;
-  border-radius: 10%;
+.cards svg {
+  width: min(97cqw, 114cqh);
+  height: 98%;
   pointer-events: none;
 }
 .action {
@@ -166,15 +166,6 @@
   width: 44px;
   font-size: 30px;
 }
-.root nav {
-  display: grid;
-  margin-top: 18px;
-}
-.root nav > * {
-  padding: 14px 0;
-  border-top: 1px solid #ddd;
-  text-align: center;
-}
 @media (min-width: 600px) {
   .tray {
     padding-inline: max(5vw, calc(50vw - 210px));
@@ -201,7 +192,7 @@
     border-radius: 36px 0 0 36px;
     padding: 4vw;
     align-content: center;
-    gap: 38px;
+    gap: 30px;
   }
   .cards button {
     height: auto;
@@ -216,4 +207,153 @@
     animation: none;
   }
 }
-.photo { clip-path: inset(17.6% 0 0); }
+
+
+.root,
+.stage,
+.tray {
+  min-width: 0;
+}
+.tray {
+  container-type: inline-size;
+}
+.row {
+  height: clamp(44px, 7.4dvh, 74px);
+}
+.row h1 {
+  white-space: nowrap;
+}
+.row button {
+  width: 44px;
+}
+.photo button {
+  position: absolute;
+  inset: 23% 10% 18%;
+  width: 80%;
+}
+.product,
+.gallery {
+  touch-action: pan-y pinch-zoom;
+}
+.product {
+  overflow: hidden;
+}
+.controls {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  margin: auto;
+  width: min(89%, 440px);
+}
+.arrow {
+  background: #111;
+  color: white;
+  border-radius: 50%;
+  height: 44px;
+  transition: transform 0.18s;
+}
+.arrow:active {
+  transform: scale(0.88);
+}
+.family {
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  font: 19px Anton;
+}
+.position {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 2px 0;
+  font: 700 12px Arial;
+  font-variant-numeric: tabular-nums;
+}
+.position div {
+  flex: 1;
+  background: #434343;
+  height: 3px;
+  border-radius: 5px;
+}
+.position i {
+  height: 100%;
+  display: block;
+  background: white;
+  border-radius: 5px;
+  transition: transform 0.22s;
+}
+.position span:last-child {
+  color: #aaa;
+}
+.root dialog:has(nav) {
+  width: min(94vw, 560px);
+  padding: 20px;
+  max-height: 90dvh;
+  overflow: hidden;
+}
+.root nav {
+  overflow-y: auto;
+  max-height: calc(90dvh - 94px);
+  padding-right: 4px;
+  overscroll-behavior: contain;
+}
+.root nav h3 {
+  margin: 18px 0 8px;
+  font-size: 15px;
+}
+.root nav section > div {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+.root nav button {
+  flex-direction: column;
+  justify-content: start;
+  padding: 6px 2px 9px;
+  border-radius: 10px;
+  font-size: clamp(11px, 3vw, 14px);
+  background: #eee;
+  gap: 0;
+}
+.root nav svg {
+  width: 90%;
+  height: clamp(58px, 17vw, 95px);
+}
+.root nav button[aria-pressed="true"] {
+  background: #141414;
+  color: white;
+}
+@media (hover: hover) {
+  .arrow:hover {
+    transform: scale(1.09);
+  }
+  .cards button:hover,
+  .root nav button:hover {
+    outline: 2px solid #999;
+    outline-offset: -3px;
+  }
+}
+@media (max-height: 660px) {
+  .tray {
+    padding-block: 12px;
+    gap: 10px;
+  }
+  .stage {
+    padding-top: 12px;
+    min-height: 290px;
+  }
+  .product {
+    min-height: 170px;
+  }
+  .position {
+    margin-top: 7px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .position i,
+  .arrow {
+    transition: none;
+  }
+}
+
