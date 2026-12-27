@@ -1,5 +1,5 @@
-import { BlackBrisketStory } from '@/components/BlackBrisketStory';
+import { WelcomeHero } from '@/components/WelcomeHero';
 
 export default function HomePage() {
-  return <BlackBrisketStory />;
+  return <WelcomeHero />;
 }

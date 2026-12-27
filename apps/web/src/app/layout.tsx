@@ -1,30 +1,30 @@
 import type { Metadata, Viewport } from 'next';
-import { Castoro, Jost } from 'next/font/google';
+import { Instrument_Serif, Inter } from 'next/font/google';
 import { BRAND } from '@/data/catalog';
 import './globals.css';
 
-const castoro = Castoro({
+const inter = Inter({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  display: 'swap',
+  variable: '--font-inter',
+});
+
+const instrumentSerif = Instrument_Serif({
   subsets: ['latin'],
   weight: ['400'],
   style: ['normal', 'italic'],
-  display: 'block',
-  variable: '--font-castoro',
-});
-
-const jost = Jost({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  display: 'block',
-  variable: '--font-jost',
+  display: 'swap',
+  variable: '--font-serif-display',
 });
 
 export const metadata: Metadata = {
   title: {
-    default: `${BRAND.fullTitle} — Black Brisket & 3D Menu`,
+    default: `${BRAND.fullTitle} — Web AR Menu`,
     template: `%s | ${BRAND.fullTitle}`,
   },
   description:
-    'Signature Black Brisket scroll story and zero-install tabletop 3D/AR menu for Black & White Burger, Mons, Belgium.',
+    'Zero-install tabletop Augmented Reality experience for Black & White Burger, Mons, Belgium.',
   robots: {
     index: true,
     follow: true,
@@ -32,7 +32,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#110E09',
+  themeColor: '#050507',
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
@@ -44,8 +44,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${castoro.variable} ${jost.variable}`}>
-      <body className="min-h-dvh bg-[#110E09] font-sans text-[#F6EEDC] antialiased selection:bg-[#D9A441]/35 selection:text-[#F6EEDC]">
+    <html lang="en" className={`${inter.variable} ${instrumentSerif.variable}`}>
+      <body className="min-h-dvh bg-[#050507] font-sans text-[#FAF9F6] antialiased selection:bg-[#F5B942]/40 selection:text-white">
         <div className="page-grain" aria-hidden="true" />
         {children}
       </body>

@@ -1,43 +1,41 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { SiteHeader } from '@/components/SiteHeader';
-import { IconArrowRight } from '@/components/Icons';
 import { getResolvedCatalog } from '@/data/asset-manifest';
 import { BRAND, CATEGORIES } from '@/data/catalog';
 import { MenuBrowser } from '@/features/catalog/MenuBrowser';
 
 export const metadata: Metadata = {
-  title: '3D & AR Menu',
-  description: `Explore ${BRAND.name} ${BRAND.city} in 3D & 1:1 tabletop AR.`,
+  title: 'AR Menu',
+  description: `Browse ${BRAND.name} ${BRAND.city} products ready for 1:1 tabletop AR preview.`,
 };
 
 export default function MenuPage() {
   const products = getResolvedCatalog();
+  const formattedCount = String(products.length).padStart(2, '0');
 
   return (
-    <div className="min-h-dvh bg-[#110E09] text-[#F6EEDC]">
-      <SiteHeader backHref="/" backLabel="Black Brisket" />
+    <div className="min-h-dvh bg-[#050507] text-[#FAF9F6]">
+      <SiteHeader backHref="/" backLabel="Welcome" />
 
-      <main className="mx-auto max-w-5xl px-4 pb-16 pt-8 sm:px-6 sm:pt-12">
-        <div className="mb-8 flex flex-col justify-between gap-4 border-b border-[#F6EEDC]/[0.08] pb-6 sm:flex-row sm:items-end">
+      <main className="mx-auto max-w-6xl px-4 pb-16 pt-6 sm:px-6 sm:pt-14">
+        <div className="mb-6 flex flex-col justify-between gap-3 border-b border-white/[0.08] pb-5 sm:mb-10 sm:flex-row sm:items-end sm:gap-4 sm:pb-8">
           <div className="max-w-xl">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#D9A441]">
-              {BRAND.fullTitle}
+            <p className="text-[10px] font-medium uppercase tracking-[0.28em] text-[#F5B942] sm:text-[11px]">
+              [ 01 ] {BRAND.fullTitle}
             </p>
-            <h1 className="mt-2 font-serif text-[clamp(2.1rem,5vw,3.4rem)] font-normal uppercase leading-[1.04] text-[#F6EEDC]">
-              Menu 3D
+            <h1 className="mt-2 text-[clamp(1.9rem,5vw,3.4rem)] font-medium leading-[1.02] tracking-[-0.035em] text-white">
+              <em className="font-serif text-[1.08em] font-normal italic text-[#F5B942]">
+                Tabletop
+              </em>{' '}
+              AR Menu
             </h1>
-            <p className="mt-2 font-serif text-base text-[#EDE3D1]/72">
-              Tap Pepsi to inspect the real 3D can and launch tabletop AR, or revisit the Black Brisket story.
+            <p className="mt-2 text-sm leading-relaxed text-white/60">
+              Select a product to inspect it in 3D or place it on your table at true 1:1 scale.
             </p>
           </div>
-          <Link
-            href="/item/pepsi"
-            className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-[#D9A441] px-6 text-xs font-semibold uppercase tracking-[0.14em] text-[#17130F] transition-colors hover:bg-[#E8B95B] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D9A441]"
-          >
-            <span>Open Pepsi 3D</span>
-            <IconArrowRight className="h-4 w-4" />
-          </Link>
+          <p className="shrink-0 text-[10px] font-medium uppercase tabular-nums tracking-[0.24em] text-white/45 sm:text-[11px]">
+            {formattedCount} {products.length === 1 ? 'Item' : 'Items'} Configured
+          </p>
         </div>
 
         <MenuBrowser products={products} categories={CATEGORIES} />
