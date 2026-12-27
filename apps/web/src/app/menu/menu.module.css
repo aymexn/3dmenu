@@ -1,0 +1,219 @@
+@font-face {
+  font-family: Anton;
+  src: url(/media/anton-latin-400-normal.woff2);
+}
+.root {
+  background: radial-gradient(white, #eee);
+  color: #070707;
+  font: 700 17px Arial;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-height: 100dvh;
+  color-scheme: light;
+}
+.root button {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.stage {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-height: 340px;
+  padding: calc(3dvh + env(safe-area-inset-top)) 0 1.4dvh;
+}
+.stage header,
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.stage header {
+  margin: 0 5.5%;
+  position: relative;
+  z-index: 1;
+}
+.stage header button {
+  width: 46px;
+}
+.stage header button:first-child {
+  justify-content: start;
+}
+.logo {
+  text-align: center;
+  font: clamp(17px, 2.85dvh, 26px)/1.08 Anton;
+  letter-spacing: -0.02em;
+}
+.logo span {
+  display: block;
+  font-size: 1.82em;
+  line-height: 1.04;
+}
+.product {
+  position: relative;
+  min-height: 205px;
+  container-type: size;
+}
+.product model-viewer,
+.photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: auto;
+}
+.photo {
+  width: min(108vw, 124cqh);
+  height: auto;
+  aspect-ratio: 1;
+  bottom: auto;
+  left: 50%;
+  right: auto;
+  transform: translate(-50%, -50%);
+  background-size: 100% auto;
+  background-repeat: no-repeat;
+  mask-image:
+    linear-gradient(transparent 17.6%, black 22%, black 80%, transparent 91%),
+    linear-gradient(90deg, transparent, black 10%, black 86%, transparent);
+  mask-composite: intersect;
+  animation: appear 0.32s ease-out;
+}
+@keyframes appear {
+  from {
+    opacity: 0.25;
+  }
+}
+.spin {
+  margin: auto;
+  position: relative;
+}
+.tray {
+  background: #101010;
+  color: white;
+  border-radius: 26px 26px 0 0;
+  padding: 2.7dvh 5.4vw calc(3dvh + env(safe-area-inset-bottom));
+  display: grid;
+  gap: 2.9dvh;
+}
+.row h1,
+.root h2 {
+  font: min(12vw, 6.6dvh)/1.12 Anton;
+  text-transform: uppercase;
+}
+.row span {
+  font: bold 25px/30px Georgia;
+  border: 2px solid;
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2.4vw;
+}
+.cards button {
+  background: #222;
+  border-radius: 13px;
+  height: min(25vw, 14dvh);
+  container-type: size;
+  overflow: hidden;
+}
+.cards button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2.5px white;
+}
+.cards span {
+  width: min(92cqw, 109cqh);
+  aspect-ratio: 1.19;
+  background: url(/media/cards.jpg) center 84.5% / 379% auto no-repeat;
+  border-radius: 10%;
+  pointer-events: none;
+}
+.action {
+  background: white;
+  color: #101010;
+  border-radius: 99px;
+  height: clamp(50px, 7dvh, 68px);
+  font-size: clamp(17px, 2.8dvh, 23px);
+}
+.root dialog {
+  margin: auto;
+  background: white;
+  color: black;
+  border-radius: 24px;
+  padding: 32px;
+  width: min(90vw, 390px);
+}
+.root dialog::backdrop {
+  background: #0008;
+  backdrop-filter: blur(5px);
+}
+.root h2 {
+  font-size: 34px;
+  padding-right: 25px;
+}
+.root p {
+  font: 16px/1.5 Arial;
+  margin-top: 16px;
+}
+.close {
+  position: absolute;
+  right: 16px;
+  top: 15px;
+  width: 44px;
+  font-size: 30px;
+}
+.root nav {
+  display: grid;
+  margin-top: 18px;
+}
+.root nav > * {
+  padding: 14px 0;
+  border-top: 1px solid #ddd;
+  text-align: center;
+}
+@media (min-width: 600px) {
+  .tray {
+    padding-inline: max(5vw, calc(50vw - 210px));
+  }
+  .cards {
+    gap: 12px;
+  }
+  .cards button {
+    height: 110px;
+  }
+  .photo {
+    width: min(100%, 124cqh);
+  }
+}
+@media (min-width: 900px) {
+  .root {
+    grid-template-columns: 1fr min(39vw, 550px);
+    grid-template-rows: 1fr;
+  }
+  .stage {
+    padding: 6vh 0;
+  }
+  .tray {
+    border-radius: 36px 0 0 36px;
+    padding: 4vw;
+    align-content: center;
+    gap: 38px;
+  }
+  .cards button {
+    height: auto;
+    aspect-ratio: 1.13;
+  }
+  .row h1 {
+    font-size: min(4.6vw, 67px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .photo {
+    animation: none;
+  }
+}
+.photo { clip-path: inset(17.6% 0 0); }

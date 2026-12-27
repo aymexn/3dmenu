@@ -1,5 +1,1 @@
-import { WelcomeHero } from '@/components/WelcomeHero';
-
-export default function HomePage() {
-  return <WelcomeHero />;
-}
+export { default } from './menu/page';
