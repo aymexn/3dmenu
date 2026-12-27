@@ -1,7 +1,8 @@
 'use client';
 
+import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { IconCube } from '@/components/Icons';
+import { IconArrowRight, IconCube } from '@/components/Icons';
 import { CategoryFilter } from './CategoryFilter';
 import { ProductCard } from './ProductCard';
 import type { ProductCategory, ProductCategoryId, ResolvedProduct } from '@/types/catalog';
@@ -28,6 +29,11 @@ export function MenuBrowser({ products, categories }: MenuBrowserProps) {
     return map;
   }, [products]);
 
+  // Only show filter tabs when more than 1 category actually has 3D items (no empty dead clicks)
+  const populatedCategoryCount = categories.filter(
+    (cat) => cat.id !== 'all' && (counts[cat.id] ?? 0) > 0,
+  ).length;
+
   const filteredProducts = useMemo(() => {
     if (activeCategory === 'all') {
       return products;
@@ -36,40 +42,65 @@ export function MenuBrowser({ products, categories }: MenuBrowserProps) {
   }, [activeCategory, products]);
 
   return (
-    <div className="space-y-5 sm:space-y-8">
-      <CategoryFilter
-        categories={categories}
-        activeCategory={activeCategory}
-        counts={counts}
-        onSelect={setActiveCategory}
-      />
-
-      {filteredProducts.length > 0 ? (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredProducts.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
-      ) : (
-        <div className="flex flex-col items-center justify-center rounded-[2rem] border border-dashed border-white/15 bg-[#151515] px-6 py-16 text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#F5B942]/40 bg-[#202020] text-[#F5B942]">
-            <IconCube className="h-6 w-6" />
-          </div>
-          <h2 className="mt-4 text-lg font-semibold text-white">
-            No 3D items in this category yet
-          </h2>
-          <p className="mt-1.5 max-w-sm text-sm text-white/60">
-            New Black &amp; White Burger items can be added directly to the static catalog once their 3D assets are ready.
-          </p>
-          <button
-            type="button"
-            onClick={() => setActiveCategory('all')}
-            className="mt-6 inline-flex h-12 items-center justify-center rounded-full border border-[#F5B942]/60 bg-[#202020] px-6 text-sm font-medium text-[#F5B942] transition-colors hover:bg-[#F5B942] hover:text-[#0A0A0A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5B942]"
-          >
-            Show all items
-          </button>
-        </div>
+    <div className="space-y-6">
+      {populatedCategoryCount > 1 && (
+        <CategoryFilter
+          categories={categories}
+          activeCategory={activeCategory}
+          counts={counts}
+          onSelect={setActiveCategory}
+        />
       )}
+
+      <div className="grid gap-6 sm:grid-cols-2">
+        {filteredProducts.map((product) => (
+          <ProductCard key={product.id} product={product} />
+        ))}
+
+        {/* Honest showcase link back to the Black Brisket entry scroll story (not a GLB yet) */}
+        <Link
+          href="/"
+          className="group flex h-full flex-col overflow-hidden rounded-[1.75rem] border border-[#F6EEDC]/[0.12] bg-[#171513] transition-all duration-300 hover:border-[#D9A441]/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D9A441]"
+        >
+          <div className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden bg-[#110E09] sm:aspect-[4/5]">
+            <img
+              src="/media/brisket/hero-burger.webp"
+              alt="Black Brisket burger with golden brioche crown, pulled beef brisket, caramelised onions, Wyke peppered cheddar, iceberg lettuce and black charcoal bottom bun"
+              className="h-[82%] w-[82%] object-contain transition-transform duration-500 group-hover:scale-[1.04]"
+            />
+            <div className="absolute left-3.5 top-3.5 z-10">
+              <span className="liquid-glass liquid-glass-dark inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#D9A441]">
+                <IconCube className="h-3.5 w-3.5" />
+                <span>Scroll Story</span>
+              </span>
+            </div>
+          </div>
+
+          <div className="flex flex-1 flex-col justify-between gap-4 p-5">
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#D9A441]">
+                Signature Burger
+              </p>
+              <h2 className="mt-1 font-serif text-2xl uppercase tracking-[0.02em] text-[#F6EEDC]">
+                Black Brisket
+              </h2>
+              <p className="mt-2 font-serif text-sm leading-relaxed text-[#EDE3D1]/72">
+                Golden brioche top, pulled beef brisket, caramelised onions, Wyke peppered cheddar, iceberg lettuce, flavoured mayo, and black charcoal bottom bun.
+              </p>
+            </div>
+
+            <div className="flex items-center justify-between gap-3 border-t border-[#F6EEDC]/[0.08] pt-3.5">
+              <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#D9A441]">
+                From €14.90*
+              </span>
+              <span className="inline-flex h-12 items-center gap-2 rounded-full border border-[#D9A441]/60 px-5 text-xs font-semibold uppercase tracking-[0.14em] text-[#D9A441] transition-colors group-hover:bg-[#D9A441] group-hover:text-[#17130F]">
+                <span>Explore</span>
+                <IconArrowRight className="h-3.5 w-3.5" />
+              </span>
+            </div>
+          </div>
+        </Link>
+      </div>
     </div>
   );
 }

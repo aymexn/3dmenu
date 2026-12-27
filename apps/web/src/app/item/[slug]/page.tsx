@@ -35,8 +35,8 @@ export default async function ItemPage({ params }: ItemPageProps) {
   }
 
   return (
-    <div className="min-h-dvh bg-[#050507] text-[#FAF9F6]">
-      <SiteHeader backHref="/menu" backLabel="Menu" showMenuLink />
+    <div className="min-h-dvh bg-[#110E09] text-[#F6EEDC]">
+      <SiteHeader backHref="/menu" backLabel="Menu 3D" showMenuLink />
       <main>
         <ProductExperience product={product} />
       </main>
