@@ -50,7 +50,7 @@ export default function Menu() {
   const [index, select] = useState(0),
     [en, english] = useState(false);
   const [mode, setMode] = useState<"photo" | "loading" | "ready" | "error">(
-    "photo",
+    items[0]?.model === "west-coast-burger" ? "loading" : "photo",
   );
   const [panel, show] = useState(""),
     [pending, request] = useState(false);
@@ -115,7 +115,7 @@ export default function Menu() {
   const t = (a: string, b: string) => (en ? b : a);
   function choose(i: number) {
     select(i);
-    setMode("photo");
+    setMode(items[i]?.model === "west-coast-burger" ? "loading" : "photo");
     request(false);
     dialog.current?.close();
   }
@@ -131,9 +131,15 @@ export default function Menu() {
       request(false);
     };
     const ready = () => setMode("ready");
+    if (el.matches(":defined") && "loaded" in el && el.loaded) {
+      ready();
+      return;
+    }
     el.addEventListener("load", ready);
     el.addEventListener("error", fail);
-    import("@google/model-viewer").catch(fail);
+    import("@google/model-viewer").catch(() => {
+      if (viewer.current === el) fail();
+    });
     const timer = setTimeout(fail, 30000);
     return () => {
       clearTimeout(timer);
@@ -242,8 +248,20 @@ export default function Menu() {
               ar-modes="webxr scene-viewer quick-look"
               ar-scale="fixed"
               shadow-intensity="1"
-              camera-orbit="0deg 84deg auto"
-              interaction-prompt="none"
+              camera-orbit={
+                model === "west-coast-burger"
+                  ? "7deg 84deg auto"
+                  : "0deg 84deg auto"
+              }
+              field-of-view={
+                model === "west-coast-burger" ? "22deg" : undefined
+              }
+              exposure={model === "west-coast-burger" ? "0.93" : undefined}
+              touch-action="pan-y"
+              disable-pan={model === "west-coast-burger"}
+              interaction-prompt={
+                model === "west-coast-burger" ? "auto" : "none"
+              }
               style={{ visibility: mode === "ready" ? "visible" : "hidden" }}
             >
               <span slot="ar-button" />
@@ -262,7 +280,7 @@ export default function Menu() {
             <button
               className={s.spin}
               onClick={() =>
-                mode === "ready" ? choose(index) : setMode("loading")
+                mode === "ready" ? setMode("photo") : setMode("loading")
               }
             >
               {mode === "photo" ? (
@@ -281,7 +299,22 @@ export default function Menu() {
               ) : mode === "loading" ? (
                 "3D…"
               ) : mode === "ready" ? (
-                "Photo"
+                <>
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    aria-hidden="true"
+                  >
+                    <rect x="3" y="3" width="18" height="18" rx="3" />
+                    <circle cx="9" cy="9" r="1.5" />
+                    <path d="m3 18 5-5 4 4 5-6 4 5" />
+                  </svg>{" "}
+                  Photo
+                </>
               ) : (
                 t("Réessayer en 3D", "Retry 3D")
               )}
@@ -429,8 +462,12 @@ export default function Menu() {
             {model && (
               <p>
                 {t(
-                  "Aperçu 3D estimé à partir d’une photo. Diamètre indicatif de 12 cm.",
-                  "3D preview estimated from one photo. Approximate diameter of 12 cm.",
+                  model === "west-coast-burger"
+                    ? "Modèle réalisé à partir de photos du burger servi. Diamètre du pain estimé à 11 cm."
+                    : "Aperçu 3D estimé à partir d’une photo. Diamètre indicatif de 12 cm.",
+                  model === "west-coast-burger"
+                    ? "Modeled from photographs of the served burger. Estimated bun diameter of 11 cm."
+                    : "3D preview estimated from one photo. Approximate diameter of 12 cm.",
                 )}
               </p>
             )}
