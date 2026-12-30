@@ -207,15 +207,61 @@ async function run() {
     assert.equal(desktop.preferredMode, 'none');
   });
 
-  // 7. QR code generation works with valid URL and rejects invalid URL
-  await test('Next.js config defines GLB/USDZ MIME types and non-immutable caching on unversioned assets', async () => {
-    const nextCfg = await fs.readFile(path.join(WEB_DIR, 'next.config.ts'), 'utf8');
-    assert.ok(nextCfg.includes('model/gltf-binary'));
-    assert.ok(nextCfg.includes('model/vnd.usdz+zip'));
-    assert.ok(nextCfg.includes("'/models/:file([^/]+\\\\.glb)'"));
-    assert.ok(nextCfg.includes('max-age=3600, stale-while-revalidate=86400'));
-    assert.ok(nextCfg.includes('max-age=31536000, immutable'));
-    assert.ok(nextCfg.includes('Permissions-Policy'));
+  // Match the actual Next header routes independently of config formatting.
+  await test('Next.js serves the correct MIME and cache headers for GLB and USDZ files', async () => {
+    const { default: next } = await import('../apps/web/next.config.ts');
+    const rules = await next.headers();
+    const headers = source => {
+      const rule = rules.find(r => r.source === source);
+      assert.ok(rule, 'Missing route ' + source);
+      return Object.fromEntries(rule.headers.map(h => [h.key, h.value]));
+    };
+    for (const [ext, mime] of [['glb', 'model/gltf-binary'], ['usdz', 'model/vnd.usdz+zip']]) {
+      const live = headers('/models/:file([^/]+\\.' + ext + ')');
+      const versioned = headers('/models/v/:hash/:file(.*\\.' + ext + ')');
+      assert.equal(live['Content-Type'], mime);
+      assert.equal(versioned['Content-Type'], mime);
+      assert.equal(live['Cache-Control'], 'public, max-age=3600, stale-while-revalidate=86400');
+      assert.equal(versioned['Cache-Control'], 'public, max-age=31536000, immutable');
+    }
+    assert.ok(headers('/:path*')['Permissions-Policy']);
+  });
+
+  await test('West Coast AR contains the same food as the web GLB without pick, flag or motion', async () => {
+    const { NodeIO } = await import('@gltf-transform/core');
+    const { KHRMeshQuantization } = await import('@gltf-transform/extensions');
+    const io = new NodeIO().registerExtensions([KHRMeshQuantization]);
+    const model = async variant => {
+      const file = path.join(WEB_DIR, 'public', 'models', 'west-coast-' + variant + '.glb');
+      const { json } = await io.readAsJSON(file);
+      const root = (await io.read(file)).getRoot();
+      return { ...json, root };
+    };
+    const [web, ar] = await Promise.all([model('web'), model('ar')]);
+    assert.equal(ar.meshes.length, 12);
+    // Accessor offsets differ because the web file also contains the pick and clip.
+    for (const [i, mesh] of ar.root.listMeshes().entries()) {
+      const other = web.root.listMeshes()[i];
+      assert.equal(mesh.getName(), other.getName());
+      const [a] = mesh.listPrimitives(), [b] = other.listPrimitives();
+      assert.deepEqual(a.getIndices().getArray(), b.getIndices().getArray());
+      for (const key of a.listSemantics()) {
+        assert.deepEqual(a.getAttribute(key).getArray(), b.getAttribute(key).getArray());
+      }
+      const node = scene => scene.nodes.find(n => n.mesh === i);
+      for (const key of ['translation', 'rotation', 'scale']) {
+        assert.deepEqual(node(ar)[key], node(web)[key]);
+      }
+    }
+    for (const [i, map] of ar.root.listTextures().entries()) {
+      assert.deepEqual(map.getImage(), web.root.listTextures()[i].getImage());
+    }
+    assert.deepEqual(ar.materials, web.materials.slice(0, 12));
+    assert.equal(ar.animations?.length ?? 0, 0);
+    assert.ok(ar.images.every(img => img.bufferView !== undefined));
+    assert.equal(web.meshes.length, 14);
+    assert.equal(web.nodes.filter(n => n.extras?.pull > 0).length, 2);
+    assert.ok(web.animations.length);
   });
 
   // 8. Required docs present

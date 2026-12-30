@@ -466,3 +466,90 @@
 .switches button svg {
   pointer-events: none;
 }
+
+/* Collapse the entire selector during the ingredient view, including its
+   padding. Keep the controls in document flow above the phone safe area. */
+.shelf {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  min-width: 0;
+  overflow: hidden;
+}
+.shelfContents {
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  align-content: start;
+}
+.root[data-expanded="true"] .shelf {
+  grid-template-rows: minmax(0, 0fr);
+  visibility: hidden;
+}
+.root[data-expanded="true"] .stage {
+  padding-bottom: max(2.1dvh, env(safe-area-inset-bottom));
+}
+.root[data-expanded="true"] .switches {
+  gap: 5px;
+}
+.root[data-expanded="true"] .switches button {
+  min-width: 44px;
+}
+.root[data-expanded="true"] .reveal {
+  padding-inline: 13px;
+  font-size: 15px;
+}
+.root[data-expanded="true"] .callout {
+  font-size: clamp(11px, 3.04cqw, 15px);
+  line-height: 1.08;
+}
+@media (min-width: 900px) {
+  .shelfContents {
+    height: 100%;
+    align-content: stretch;
+    min-height: 0;
+  }
+  .root[data-expanded="true"] {
+    grid-template-columns: minmax(0, 1fr) 0;
+  }
+  .root[data-expanded="true"] .stage {
+    padding-block: 3.6dvh;
+  }
+}
+@media (max-width: 899px) and (prefers-reduced-motion: no-preference) {
+  .root[data-expanded="true"] .shelf {
+    transition:
+      grid-template-rows 0.48s cubic-bezier(0.36, 0.04, 0.32, 1),
+      visibility 0s 0.48s;
+  }
+  .root[data-expanded="false"] .shelf {
+    transition: grid-template-rows 0.42s 0.13s ease-out;
+  }
+}
+@media (max-width: 345px) {
+  .root[data-expanded="true"] .switches {
+    gap: 0;
+  }
+  .root[data-expanded="true"] .reveal {
+    font-size: 13px;
+    padding-inline: 8px;
+  }
+}
+
+.callout > span {
+  max-width: calc(100% - 14px);
+  width: max-content;
+}
+.compactAr {
+  border-radius: 50%;
+}
+.compactAr:hover {
+  background: #fff;
+}
+.root[data-expanded="true"] .callout::after {
+  flex: 1 0 10px;
+}
+@media (min-width: 900px) {
+  .root[data-expanded="false"] .shelfContents {
+    grid-template-rows: 1fr;
+  }
+}

@@ -19,7 +19,7 @@ export async function makeCharts(food, out) {
       [1024, 512],
       [512, 256],
       [1024, 1024],
-      [1024, 512],
+      [1536, 512],
       [512, 256],
       [512, 256],
       [1024, 1024],
@@ -83,7 +83,7 @@ export async function makeCharts(food, out) {
       normals: p.norm,
       uv: st,
       indices: p.idx,
-      rough: p.mat.getRoughnessFactor(),
+      rough: p.originalRough ?? p.mat.getRoughnessFactor(),
     });
   }
   await writeFile(join(dir, "geometry.json"), JSON.stringify(shapes));

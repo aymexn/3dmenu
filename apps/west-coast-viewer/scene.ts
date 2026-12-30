@@ -4,14 +4,14 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 // Height in millimetres in the fully separated pose. Alternating callouts keep the
 // text legible when the stack has only 250 CSS pixels of vertical space.
 export const layers = [
-  [277, "Brioche", "Brioche"],
-  [226, "Oignons frits", "Fried onions"],
-  [202, "Cornichons", "Pickles"],
-  [177, "Oignons caramélisés", "Caramelised onions"],
-  [126, "Double cheddar Wyke", "Double Wyke cheddar"],
-  [96, "Steak Angus", "Angus beef"],
-  [66, "Salade iceberg", "Iceberg lettuce"],
-  [39, "Sauce West Coast", "West Coast sauce"],
+  [320, "Brioche", "Brioche"],
+  [261, "Oignons frits", "Fried onions"],
+  [231, "Cornichons", "Pickles"],
+  [202, "Oignons caramélisés", "Caramelised onions"],
+  [163, "Double cheddar Wyke", "Double Wyke cheddar"],
+  [110, "Steak Angus", "Angus beef"],
+  [76, "Salade iceberg", "Iceberg lettuce"],
+  [41, "Sauce West Coast", "West Coast sauce"],
   [9, "Pain noir", "Black bun"],
 ] as const;
 
@@ -29,6 +29,8 @@ export async function makeStage(
   const reset = pieces.map((m) => ({
     m,
     y: m.position.y,
+    x: m.position.x,
+    pull: Number(m.userData.pull ?? 0),
     lift: Number(m.userData.lift),
   }));
   const release = () => {
@@ -62,7 +64,31 @@ export async function makeStage(
   renderer.domElement.setAttribute("aria-hidden", "true");
   host.prepend(renderer.domElement);
   scene.add(root);
-  scene.add(new T.HemisphereLight(0xfffaf4, 0xffeee6, 1.58));
+  // Two studio panels and a narrow kicker supply continuous highlights when
+  // turning the food. Generate this small HDR environment locally, once per view.
+  const env = new Float32Array(256 * 128 * 4);
+  for (let y = 0; y < 128; y++)
+    for (let x = 0; x < 256; x++) {
+      const u = (x + 0.5) / 256,
+        v = (y + 0.5) / 128;
+      const panel = (a: number, b: number, w: number, h: number) =>
+        Math.exp(-(((u - a) / w) ** 6 + ((v - b) / h) ** 6));
+      const key = panel(0.827, 0.74, 0.071, 0.049) * 10.4;
+      const edge = panel(0.485, 0.635, 0.019, 0.14) * 6.8;
+      const strip = panel(0.694, 0.53, 0.075, 0.014) * 3.1;
+      const k = 4 * (256 * y + x);
+      env[k] = key + 0.9 * edge + strip;
+      env[k + 1] = 0.981 * key + 0.95 * edge + strip;
+      env[k + 2] = 0.933 * key + edge + strip;
+      env[k + 3] = 1;
+    }
+  const panels = new T.DataTexture(env, 256, 128, T.RGBAFormat, T.FloatType);
+  panels.mapping = T.EquirectangularReflectionMapping;
+  panels.needsUpdate = true;
+  scene.environment = panels;
+  scene.environmentIntensity = 0.62;
+  signal.addEventListener("abort", () => panels.dispose(), { once: true });
+  scene.add(new T.HemisphereLight(0xfffcf7, 0xffeee6, 1.13));
   // A large soft key, cool bounce, and a high rear rim. The model turns, lights stay fixed.
   const light = (
     x: number,
@@ -75,14 +101,15 @@ export async function makeStage(
     l.position.set(x, y, z);
     scene.add(l);
   };
-  light(-0.72, 1, 0.35, 0xfff6e8, 3.35);
-  light(1, 0.15, 0.4, 0xe4efff, 0.56);
+  light(-0.72, 1, 0.35, 0xfff6ec, 2.64);
+  light(1, 0.15, 0.4, 0xe4efff, 0.41);
   light(0.52, 1, -1.2, 0xffedde, 0.32);
-  light(0, 0.15, 1, 0xffffff, 0.52);
+  light(0, 0.15, 1, 0xffffff, 0.44);
   const flag = host.querySelector<HTMLElement>("[data-flag]")!;
   const labels = host.querySelectorAll<HTMLElement>("[data-label]");
   const shade = host.querySelector<HTMLElement>("[data-shade]")!;
   const point = new T.Vector3();
+  let closedHeight = 0;
   let w = 1,
     h = 1,
     yaw = 0,
@@ -96,15 +123,25 @@ export async function makeStage(
     point.set(x, y, z).applyMatrix4(root.matrixWorld).project(camera);
   const px = (v: number) => v.toFixed(2) + "px";
   function render() {
-    const t = phase * phase * (3 - 2 * phase);
-    for (const { m, y, lift } of reset) m.position.y = y + lift * t;
+    const pull = T.MathUtils.smoothstep(phase, 0, 0.24);
+    const t = T.MathUtils.smoothstep(phase, 0.16, 1);
+    for (const { m, x, y, lift, pull: distance } of reset) {
+      m.position.y = y + (lift - distance) * t + distance * pull;
+      m.position.x = x + 0.101 * distance * pull;
+    }
     root.rotation.y = -yaw;
     const tilt = T.MathUtils.degToRad(3 + pitch * (1 - 0.9 * t));
-    const centre = 0.065 + 0.098 * t;
-    const span = T.MathUtils.lerp(
-      Math.max(0.156 + 0.00032 * Math.abs(pitch), (0.17 * h) / w),
-      Math.max(0.367, (0.34 * h) / w),
-      t,
+    const centre = 0.065 + 0.121 * t + 0.012 * pull;
+    const span = Math.max(
+      T.MathUtils.lerp(
+        Math.max(
+          0.156 + 0.024 * pull + 0.00049 * Math.abs(pitch),
+          (0.17 * h) / w,
+        ),
+        Math.max(0.44, (0.302 * h) / w),
+        t,
+      ),
+      ((1 - t) * h * 0.156) / Math.max(1, closedHeight || h),
     );
     const reach = 0.45 + t * 1.25;
     camera.position.set(
@@ -118,7 +155,11 @@ export async function makeStage(
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     root.updateMatrixWorld();
-    const marker = project(-0.009, 0.122 + t * 0.196, -0.004);
+    const marker = project(
+      -0.009 + 0.002424 * pull,
+      0.122 + t * 0.24 + 0.024 * pull,
+      -0.004,
+    );
     flag.style.left = px((w * (1 + marker.x)) / 2);
     flag.style.top = px((h * (1 - marker.y)) / 2);
     flag.style.width = px(Math.max(52, (h * 0.036) / span));
@@ -131,10 +172,10 @@ export async function makeStage(
       el.style.top = px((h * (1 - project(0, y, 0).y)) / 2);
       el.style.setProperty(
         "--inset",
-        px(Math.max(5, w / 2 - (0.051 * h) / span - 212)),
+        px(Math.max(5, w / 2 - (0.057 * h) / span - 212)),
       );
       el.style.opacity = String(Math.max(0, (t - 0.82) / 0.18));
-      el.style.width = px(Math.min(212, w / 2 - (0.051 * h) / span - 5));
+      el.style.width = px(Math.min(212, w / 2 - (0.057 * h) / span - 5));
     });
     host.dataset.phase = String(phase);
     host.dataset.orbit = String(yaw);
@@ -143,12 +184,13 @@ export async function makeStage(
   const resize = new ResizeObserver(() => {
     w = Math.max(host.clientWidth, 1);
     h = Math.max(host.clientHeight, 1);
+    if (phase === 0 && target === 0) closedHeight = h;
     renderer.setSize(w, h, false);
     render();
   });
   resize.observe(host);
   function tick(now: number) {
-    const step = Math.min(80, now - last) / 810;
+    const step = Math.min(80, now - last) / 990;
     last = now;
     phase = reduce.matches
       ? target

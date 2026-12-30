@@ -100,7 +100,7 @@ export default function WestCoast({
       <div aria-hidden={!expanded}>
         {layers.map(([y, fr, eng]) => (
           <span key={y} data-label="" className={s.callout}>
-            {en ? eng : fr}
+            <span>{en ? eng : fr}</span>
           </span>
         ))}
       </div>

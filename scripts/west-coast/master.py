@@ -70,9 +70,17 @@ bpy.context.view_layer.update()
 scene.frame_start=1
 scene.frame_end=32
 scene.render.fps=30
+# Withdraw the wood along its tilted shaft first. Both parts then follow
+# the brioche while leaving a visible gap above it.
+for ob in objects[12:14]:
+    ob.keyframe_insert('location',frame=1)
+    ob.location.z+=ob['pull']
+    ob.location.x+=ob['pull']*.101
+    ob.keyframe_insert('location',frame=7)
 for ob in objects[:9]+[objects[10]]:
     y=ob.location.z
     ob.keyframe_insert('location',frame=1)
+    ob.keyframe_insert('location',frame=7)
     ob.location.z=y+ob['lift']
     ob.keyframe_insert('location',frame=29)
 scene.frame_set(1)
@@ -107,4 +115,4 @@ for frame in (1,29,1):
     bpy.context.view_layer.update()
     zs=[(o.matrix_world @ Vector(v)).z for o in bpy.context.scene.objects if o.type=='MESH' for v in o.bound_box]
     print('Pose',frame,min(zs),max(zs))
-    assert abs(min(zs))<.0002 and abs(max(zs)-(.134 if frame==1 else .330))<.001
+    assert abs(min(zs))<.0002 and abs(max(zs)-(.134 if frame==1 else .398))<.001

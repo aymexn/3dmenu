@@ -79,6 +79,7 @@ export default function Menu() {
         event.ctrlKey
       )
         return;
+      if (event.key === "Escape") setExpanded(false);
       if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
         event.preventDefault();
         choose(wrap(index + (event.key === "ArrowRight" ? 1 : -1)));
@@ -209,7 +210,11 @@ export default function Menu() {
     }
   }
   return (
-    <main className={s.root} lang={en ? "en" : "fr"}>
+    <main
+      className={s.root}
+      data-expanded={isWest && expanded}
+      lang={en ? "en" : "fr"}
+    >
       <section className={s.stage}>
         <header>
           <button aria-label="Menu" onClick={() => open("menu")}>
@@ -333,6 +338,27 @@ export default function Menu() {
           </button>
           {isWest && mode === "ready" ? (
             <div className={s.switches}>
+              {expanded && (
+                <button
+                  className={s.compactAr}
+                  onClick={place}
+                  aria-label={t("Voir sur ma table", "View on my table")}
+                  title={t("Voir sur ma table", "View on my table")}
+                >
+                  <svg
+                    width="23"
+                    height="24"
+                    viewBox="0 0 30 32"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M15 2 28 9V23L15 30 2 23V9ZM2 9V23M2 9l13 7 13-7M15 16v14" />
+                  </svg>
+                </button>
+              )}
               <button
                 onClick={toggle}
                 aria-expanded={expanded}
@@ -433,94 +459,103 @@ export default function Menu() {
           </button>
         </div>
       </section>
-      <section className={s.tray}>
-        <div className={s.row}>
-          <h1
-            aria-live="polite"
-            style={{
-              fontSize:
-                "min(" + Math.min(14, 142 / name.length) + "cqw, 6.6dvh)",
-            }}
-          >
-            {name}
-          </h1>
-          <button aria-label="Info" onClick={() => open("info")}>
-            <span>i</span>
-          </button>
-        </div>
-        <div className={s.gallery} {...swipe}>
-          <div className={s.cards}>
-            {[-1, 0, 1].map((offset) => {
-              const i = wrap(index + offset);
-              const item = items[i]!;
-              return (
-                <button
-                  key={offset}
-                  aria-label={item.name}
-                  aria-pressed={i === index}
-                  onClick={() => choose(i)}
-                >
-                  <Thumbnail item={item} />
-                </button>
-              );
-            })}
-          </div>
-          <div className={s.position}>
-            <span>{String(index + 1).padStart(2, "0")}</span>
-            <div>
-              <i
+      <div className={s.shelf} inert={expanded} aria-hidden={expanded}>
+        <div className={s.shelfContents}>
+          <section className={s.tray}>
+            <div className={s.row}>
+              <h1
+                aria-live="polite"
                 style={{
-                  transform: "translateX(" + index * 100 + "%)",
-                  width: 100 / items.length + "%",
+                  fontSize:
+                    "min(" + Math.min(14, 142 / name.length) + "cqw, 6.6dvh)",
                 }}
-              />
+              >
+                {name}
+              </h1>
+              <button aria-label="Info" onClick={() => open("info")}>
+                <span>i</span>
+              </button>
             </div>
-            <span>{items.length}</span>
-          </div>
-        </div>
-        {model ? (
-          <button
-            className={s.action}
-            onClick={place}
-            disabled={mode === "loading"}
-          >
-            <svg
-              width="29"
-              height="31"
-              viewBox="0 0 30 32"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinejoin="round"
-            >
-              <path d="M15 2 28 9V23L15 30 2 23V9ZM2 9l13 7 13-7M15 16v14" />
-            </svg>
-            {pending
-              ? mode === "loading"
-                ? t("Chargement…", "Loading…")
-                : t("Lancer la RA", "Start AR")
-              : t("Voir sur ma table", "View on my table")}
-          </button>
-        ) : (
-          <button className={s.action} onClick={() => open("menu")}>
-            <svg width="21" height="21" viewBox="0 0 21 21" aria-hidden="true">
-              {[0, 12].map((x) =>
-                [0, 12].map((y) => (
-                  <rect
-                    key={x + y * 30}
-                    x={x}
-                    y={y}
-                    width="9"
-                    height="9"
-                    rx="2"
+            <div className={s.gallery} {...swipe}>
+              <div className={s.cards}>
+                {[-1, 0, 1].map((offset) => {
+                  const i = wrap(index + offset);
+                  const item = items[i]!;
+                  return (
+                    <button
+                      key={offset}
+                      aria-label={item.name}
+                      aria-pressed={i === index}
+                      onClick={() => choose(i)}
+                    >
+                      <Thumbnail item={item} />
+                    </button>
+                  );
+                })}
+              </div>
+              <div className={s.position}>
+                <span>{String(index + 1).padStart(2, "0")}</span>
+                <div>
+                  <i
+                    style={{
+                      transform: "translateX(" + index * 100 + "%)",
+                      width: 100 / items.length + "%",
+                    }}
                   />
-                )),
-              )}
-            </svg>
-            {t("Tous les burgers", "All burgers")}
-          </button>
-        )}
-      </section>
+                </div>
+                <span>{items.length}</span>
+              </div>
+            </div>
+            {model ? (
+              <button
+                className={s.action}
+                onClick={place}
+                disabled={mode === "loading"}
+              >
+                <svg
+                  width="29"
+                  height="31"
+                  viewBox="0 0 30 32"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinejoin="round"
+                >
+                  <path d="M15 2 28 9V23L15 30 2 23V9ZM2 9l13 7 13-7M15 16v14" />
+                </svg>
+                {pending
+                  ? mode === "loading"
+                    ? t("Chargement…", "Loading…")
+                    : t("Lancer la RA", "Start AR")
+                  : t("Voir sur ma table", "View on my table")}
+              </button>
+            ) : (
+              <button className={s.action} onClick={() => open("menu")}>
+                <svg
+                  width="21"
+                  height="21"
+                  viewBox="0 0 21 21"
+                  aria-hidden="true"
+                >
+                  {[0, 12].map((x) =>
+                    [0, 12].map((y) => (
+                      <rect
+                        key={x + y * 30}
+                        x={x}
+                        y={y}
+                        width="9"
+                        height="9"
+                        rx="2"
+                      />
+                    )),
+                  )}
+                </svg>
+                {t("Tous les burgers", "All burgers")}
+              </button>
+            )}
+          </section>
+        </div>
+      </div>
       <dialog
         ref={dialog}
         onClick={(e) => {
