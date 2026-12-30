@@ -75,7 +75,17 @@ export function bake(parts) {
     for (let j = 0; j < p.rgb.length; j += 3, i++) {
       let f = B[i] / Math.max(0.001, A[i]),
         scale = Math.pow(1 - 0.925 * f, 0.52);
-      if (p.name.startsWith("03")) scale = 0.27 + 0.73 * scale;
+      // Soft contact at the rim, but restore pigment on surfaces revealed when lifted.
+      const centre = Math.max(
+        0,
+        Math.min(1, (54 - Math.hypot(p.pos[j], p.pos[j + 2])) / 12),
+      );
+      const restore = Math.max(
+        0.12,
+        centre * 0.91,
+        p.name.startsWith("03") ? 0.44 : 0,
+      );
+      scale = restore + (1 - restore) * scale;
       for (let k = 0; k < 3; k++) p.rgb[j + k] *= scale;
     }
   }

@@ -1,0 +1,13 @@
+{
+  "name": "@bw-mons/west-coast-viewer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./scene.ts",
+  "dependencies": {
+    "three": "^0.183.2"
+  },
+  "devDependencies": {
+    "@types/three": "^0.183.1"
+  }
+}

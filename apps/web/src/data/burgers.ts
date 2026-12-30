@@ -14,8 +14,8 @@ export const burgers: Burger[] = [
     name: "West Coast",
     category: "Signatures",
     file: "West-coast.webp",
-    model: "west-coast-burger",
-    fr: "Angus et double cheddar, oignons frits et confits, iceberg, cornichons et sauce West Coast.",
+    model: "west-coast-web",
+    fr: "Steak Angus et double cheddar Wyke, oignons frits et caramélisés, iceberg, cornichons et sauce West Coast.",
     en: "Angus beef with double cheddar, fried and caramelised onions, iceberg lettuce, pickles and West Coast sauce.",
     outline:
       "M38 98 Q36 47 104 46 Q167 46 168 96 L165 101 174 117 168 123 177 133 171 142 Q175 166 106 166 Q36 166 40 136 L42 131 38 124 43 118Z",

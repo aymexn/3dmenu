@@ -4,7 +4,10 @@ import type { ModelViewerElement } from "@/features/ar/model-viewer";
 import s from "./menu.module.css";
 
 import { burgers as items, type Burger } from "@/data/burgers";
-import { useId } from "react";
+import { useId, useCallback } from "react";
+import dynamic from "next/dynamic";
+const WestCoast = dynamic(() => import("./WestCoast"), { ssr: false });
+const WEST = "west-coast-web";
 
 function Thumbnail({ item }: { item: Burger }) {
   const id = useId();
@@ -50,7 +53,7 @@ export default function Menu() {
   const [index, select] = useState(0),
     [en, english] = useState(false);
   const [mode, setMode] = useState<"photo" | "loading" | "ready" | "error">(
-    items[0]?.model === "west-coast-burger" ? "loading" : "photo",
+    items[0]?.model === WEST ? "loading" : "photo",
   );
   const [panel, show] = useState(""),
     [pending, request] = useState(false);
@@ -59,6 +62,11 @@ export default function Menu() {
 
   const current = items[index]!;
   const { name, file, fr, en: eng, model, category } = current;
+  const isWest = model === WEST;
+  const [expanded, setExpanded] = useState(false);
+  const toggle = () => setExpanded((value) => !value);
+  const loaded = useCallback(() => setMode("ready"), []);
+  const failure = useCallback(() => setMode("error"), []);
   const gesture = useRef<{ x: number; y: number } | null>(null);
   const swiped = useRef(false);
   useEffect(() => {
@@ -114,8 +122,13 @@ export default function Menu() {
 
   const t = (a: string, b: string) => (en ? b : a);
   function choose(i: number) {
+    if (i === index && isWest && mode === "ready") {
+      dialog.current?.close();
+      return;
+    }
     select(i);
-    setMode(items[i]?.model === "west-coast-burger" ? "loading" : "photo");
+    setExpanded(false);
+    setMode(items[i]?.model === WEST ? "loading" : "photo");
     request(false);
     dialog.current?.close();
   }
@@ -124,6 +137,27 @@ export default function Menu() {
     dialog.current?.showModal();
   }
   useEffect(() => {
+    if (isWest) {
+      const camera = viewer.current;
+      // Only WebXR needs the GLB decoded locally before the launch gesture.
+      import("@google/model-viewer")
+        .then(async () => {
+          const xr = (
+            navigator as Navigator & {
+              xr?: { isSessionSupported: (mode: string) => Promise<boolean> };
+            }
+          ).xr;
+          if (
+            camera &&
+            (await xr?.isSessionSupported("immersive-ar")) &&
+            viewer.current === camera
+          ) {
+            camera.loading = "eager";
+          }
+        })
+        .catch(() => request(false));
+      return;
+    }
     if (mode !== "loading") return;
     const el = viewer.current!;
     const fail = () => {
@@ -146,10 +180,10 @@ export default function Menu() {
       el.removeEventListener("load", ready);
       el.removeEventListener("error", fail);
     };
-  }, [mode, index]);
+  }, [mode, index, isWest]);
   useEffect(() => {
     const el = viewer.current;
-    if (mode !== "ready" || !el) return;
+    if ((!isWest && mode !== "ready") || !el) return;
     const status = (event: Event) => {
       if ((event as CustomEvent).detail.status === "failed") open("ar");
     };
@@ -159,9 +193,9 @@ export default function Menu() {
       open("ar");
     }
     return () => el.removeEventListener("ar-status", status);
-  }, [mode, pending]);
+  }, [mode, pending, isWest]);
   async function place() {
-    if (mode !== "ready") {
+    if (!isWest && mode !== "ready") {
       request(true);
       setMode("loading");
       return;
@@ -237,7 +271,39 @@ export default function Menu() {
               )}
             </div>
           )}
-          {model && (mode === "loading" || mode === "ready") && (
+          {isWest && (
+            <>
+              {/* Isolated camera scene. This viewer never receives the web GLB or any labels. */}
+              <model-viewer
+                key="clean-ar"
+                ref={viewer}
+                src="/models/west-coast-ar.glb"
+                ios-src="/models/west-coast-ar.usdz"
+                alt="West Coast"
+                ar
+                ar-scale="fixed"
+                ar-modes="webxr scene-viewer quick-look"
+                interaction-prompt="none"
+                className={s.camera}
+                reveal="manual"
+                loading="lazy"
+                shadow-intensity="1"
+              >
+                <span slot="ar-button" />
+              </model-viewer>
+              {(mode === "loading" || mode === "ready") && (
+                <WestCoast
+                  url={"/models/" + model + ".glb"}
+                  expanded={expanded}
+                  en={en}
+                  onToggle={toggle}
+                  onLoad={loaded}
+                  onFailure={failure}
+                />
+              )}
+            </>
+          )}
+          {model && !isWest && (mode === "loading" || mode === "ready") && (
             <model-viewer
               key={"model-" + file}
               ref={viewer}
@@ -248,20 +314,9 @@ export default function Menu() {
               ar-modes="webxr scene-viewer quick-look"
               ar-scale="fixed"
               shadow-intensity="1"
-              camera-orbit={
-                model === "west-coast-burger"
-                  ? "7deg 84deg auto"
-                  : "0deg 84deg auto"
-              }
-              field-of-view={
-                model === "west-coast-burger" ? "22deg" : undefined
-              }
-              exposure={model === "west-coast-burger" ? "0.93" : undefined}
+              camera-orbit="0deg 84deg auto"
               touch-action="pan-y"
-              disable-pan={model === "west-coast-burger"}
-              interaction-prompt={
-                model === "west-coast-burger" ? "auto" : "none"
-              }
+              interaction-prompt="none"
               style={{ visibility: mode === "ready" ? "visible" : "hidden" }}
             >
               <span slot="ar-button" />
@@ -276,7 +331,54 @@ export default function Menu() {
           >
             <Arrow back />
           </button>
-          {model ? (
+          {isWest && mode === "ready" ? (
+            <div className={s.switches}>
+              <button
+                onClick={toggle}
+                aria-expanded={expanded}
+                className={s.reveal}
+              >
+                {expanded
+                  ? t("Refermer", "Close")
+                  : t("Voir les ingrédients", "View ingredients")}
+              </button>
+              <button
+                onTouchEnd={(event) => {
+                  const touch = event.changedTouches[0];
+                  if (
+                    touch &&
+                    event.currentTarget.contains(
+                      document.elementFromPoint(touch.clientX, touch.clientY),
+                    )
+                  ) {
+                    event.preventDefault();
+                    setExpanded(false);
+                    setMode("photo");
+                  }
+                }}
+                onClick={() => {
+                  setExpanded(false);
+                  setMode("photo");
+                }}
+                aria-label="Photo"
+                title="Photo"
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  aria-hidden="true"
+                >
+                  <rect x="3" y="3" width="18" height="18" rx="3" />
+                  <circle cx="9" cy="9" r="1.5" />
+                  <path d="m3 18 5-5 4 4 5-6 4 5" />
+                </svg>
+              </button>
+            </div>
+          ) : model ? (
             <button
               className={s.spin}
               onClick={() =>
@@ -462,11 +564,11 @@ export default function Menu() {
             {model && (
               <p>
                 {t(
-                  model === "west-coast-burger"
-                    ? "Modèle réalisé à partir de photos du burger servi. Diamètre du pain estimé à 11 cm."
+                  model === WEST
+                    ? "Touchez le drapeau pour découvrir les ingrédients. Diamètre du pain estimé à 11 cm."
                     : "Aperçu 3D estimé à partir d’une photo. Diamètre indicatif de 12 cm.",
-                  model === "west-coast-burger"
-                    ? "Modeled from photographs of the served burger. Estimated bun diameter of 11 cm."
+                  model === WEST
+                    ? "Tap the flag to see the ingredients. Estimated bun diameter of 11 cm."
                     : "3D preview estimated from one photo. Approximate diameter of 12 cm.",
                 )}
               </p>
