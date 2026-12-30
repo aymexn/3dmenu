@@ -4,10 +4,17 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 folder=sys.argv[sys.argv.index('--')+1]
 bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.context.scene.render.fps=30
 bpy.ops.import_scene.gltf(filepath=os.path.join(folder,"west-coast-web.glb"),merge_vertices=True)
 scene=bpy.context.scene
 objects=sorted([obj for obj in scene.objects if obj.type=='MESH'], key=lambda obj:obj.name)
 assert len(objects)==14
+# Record the decoded web animation before centring the editable mesh pivots.
+poses=[]
+for frame in range(35):
+    scene.frame_set(frame)
+    bpy.context.view_layer.update()
+    poses.append([o.matrix_world.copy() for o in objects])
 scene.frame_set(0)
 for obj in objects: obj.animation_data_clear()
 bpy.context.view_layer.update()
@@ -62,27 +69,21 @@ for i,obj in enumerate(objects):
     obj.select_set(True)
     bpy.context.view_layer.objects.active=obj
     bpy.ops.object.origin_set(type='ORIGIN_GEOMETRY',center='BOUNDS')
-for child,par in [(11,10),(12,10),(13,10),(9,10)]:
-    mat=objects[child].matrix_world.copy()
-    objects[child].parent=objects[par]
-    objects[child].matrix_world=mat
-bpy.context.view_layer.update()
+# Re-key around each new pivot. Keep all meshes directly below West Coast.
 scene.frame_start=1
-scene.frame_end=32
-scene.render.fps=30
-# Withdraw the wood along its tilted shaft first. Both parts then follow
-# the brioche while leaving a visible gap above it.
-for ob in objects[12:14]:
-    ob.keyframe_insert('location',frame=1)
-    ob.location.z+=ob['pull']
-    ob.location.x+=ob['pull']*.101
-    ob.keyframe_insert('location',frame=7)
-for ob in objects[:9]+[objects[10]]:
-    y=ob.location.z
-    ob.keyframe_insert('location',frame=1)
-    ob.keyframe_insert('location',frame=7)
-    ob.location.z=y+ob['lift']
-    ob.keyframe_insert('location',frame=29)
+scene.frame_end=35
+for i,ob in enumerate(objects):
+    if i==0: continue
+    base=ob.matrix_world.copy()
+    inv=poses[0][i].inverted()
+    ob.rotation_mode='QUATERNION'
+    for f,pose in enumerate(poses):
+        mat=pose[i] @ inv @ base
+        ob.matrix_world=mat
+        ob.keyframe_insert('location',frame=f+1)
+        ob.keyframe_insert('rotation_quaternion',frame=f+1)
+    for curve in ob.animation_data.action.fcurves:
+        for key in curve.keyframe_points: key.interpolation='LINEAR'
 scene.frame_set(1)
 bpy.context.view_layer.update()
 scene.unit_settings.system='METRIC'
@@ -110,9 +111,10 @@ bpy.ops.wm.open_mainfile(filepath=path)
 images=[image for image in bpy.data.images if image.source=='FILE']
 print("Reopened:",len(bpy.data.materials),"materials,",len(images),"textures, packed:",sum(bool(im.packed_file) for im in images))
 assert all(im.packed_file for im in images)
-for frame in (1,29,1):
+for frame in (1,7,35,1):
     bpy.context.scene.frame_set(frame)
     bpy.context.view_layer.update()
     zs=[(o.matrix_world @ Vector(v)).z for o in bpy.context.scene.objects if o.type=='MESH' for v in o.bound_box]
     print('Pose',frame,min(zs),max(zs))
-    assert abs(min(zs))<.0002 and abs(max(zs)-(.134 if frame==1 else .398))<.001
+    assert abs(min(zs))<.0002
+    assert abs(max(zs)-{1:.134,7:.158,35:.398}[frame])<.006

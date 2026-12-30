@@ -1,5 +1,11 @@
 // West Coast | metric construction in millimetres. +Y up, +Z facing the guest.
-import { BufferGeometry, Float32BufferAttribute } from "three";
+import {
+  Euler,
+  Quaternion,
+  Vector3,
+  BufferGeometry,
+  Float32BufferAttribute,
+} from "three";
 import { quantize, weld } from "@gltf-transform/functions";
 import { KHRMeshQuantization } from "@gltf-transform/extensions";
 import { Document, NodeIO } from "@gltf-transform/core";
@@ -156,17 +162,17 @@ function oval(
     ];
   });
 }
-const heel = part("01 · Pain noir", [38, 37, 39], 0.57);
+const heel = part("01 · Pain noir", [31, 30, 33], 0.65);
 const sauce = part("02 · Sauce West Coast", [217, 101, 27], 0.294);
 const greens = part("03 · Iceberg", [192, 202, 122], 0.46);
 const beef = part("04 · Steak Angus", [100, 54, 37], 0.38);
 const lower = part("05 · Cheddar fondu", [218, 136, 8], 0.34);
 const upper = part("06 · Cheddar supérieur", [235, 159, 9], 0.294);
-const jam = part("07 · Oignons caramélisés", [74, 30, 12], 0.325);
+const jam = part("07 · Oignons caramélisés", [67, 25, 8], 0.27);
 const pickles = part("08 · Cornichons", [151, 137, 28], 0.36);
-const crisp = part("09 · Oignons frits", [202, 106, 28], 0.444);
+const crisp = part("09 · Oignons frits", [227, 131, 35], 0.444);
 const spread = part("10 · Sauce sous le pain", [209, 107, 48], 0.42);
-const crown = part("11 · Brioche", [172, 88, 23], 0.33);
+const crown = part("11 · Brioche", [185, 87, 18], 0.264);
 const seeds = part("12 · Pavot", [52, 46, 43], 0.53);
 const topRows = [
   [0, 59],
@@ -201,8 +207,8 @@ function dome(a, r, h, u, v) {
       0.23 * sin(9 * a) +
       wrinkle * 0.53);
   let dy =
-    0.017 * x -
-    0.024 * z +
+    0.031 * x -
+    0.009 * z +
     (0.5 + q * 0.5) * (1.14 * n(x * 0.044, z * 0.044) + wrinkle * 0.51) +
     q * (1 - f) * sin(5 * a + 0.1) * 0.9;
   dy -= 1.04 * gauss(z + 4, 3.8) * gauss(x + 3, 23) * clamp(f);
@@ -212,7 +218,7 @@ function dome(a, r, h, u, v) {
   );
   return [
     -1 + (r + d) * sin(a),
-    h + dy + 0.62 * cos(2 * a) * q - (1 - clamp(f)) * 0.73,
+    h + dy + 0.62 * cos(2 * a) * q - (1 - clamp(f)) * 0.36,
     -1 + (r + d) * cos(a) * 0.985,
     u,
     1 - v,
@@ -251,7 +257,7 @@ lathe(
         (r + d - 1.04 * smooth(clamp((y - 10) / 6)) * clamp(r / 46)) * sin(a),
       max(
         0,
-        y * 0.725 +
+        y * 0.699 +
           clamp(y / 8) *
             ((0.8 * sin(a * 3) * r) / 54 + 0.55 * n(x * 0.14, z * 0.14)),
       ),
@@ -288,11 +294,11 @@ function pressed(a) {
   const x = sin(a),
     z = cos(a);
   return (
-    50.2 +
-    1.35 * n(4 * x, 4 * z) +
-    0.91 * n(10 * x, 10 * z) +
+    51.08 +
+    2.14 * n(4 * x, 4 * z) +
+    1.24 * n(10 * x, 10 * z) +
     0.64 * n(19 * x, 19 * z) -
-    1.32 * bump(a, -0.42, 0.29) +
+    1.03 * bump(a, -0.42, 0.29) +
     0.85 * bump(a, 1.28, 0.6) +
     1.03 * sin(3 * a + 0.14)
   );
@@ -325,10 +331,10 @@ const rimProfile = [
 ];
 for (const [begin, end, steps, cap] of [
   [0, 4, 10, -1],
-  [4, 14, 30, 0],
+  [4, 14, 36, 0],
   [14, 18, 11, 1],
 ])
-  grid(beef, 308, steps, (u, local) => {
+  grid(beef, 356, steps, (u, local) => {
     const v = mix(begin, end, local) / 18,
       a = tau * u,
       [r, y] = profile(rimProfile, v);
@@ -346,28 +352,40 @@ for (const [begin, end, steps, cap] of [
     const pore =
       gauss(g, 0.115) * clamp(0.65 + n(0.41 * x, 0.41 * y, 0.41 * z));
     const lump =
-      1.21 * (0.54 - l) -
-      0.77 * pore +
+      1.74 * (0.54 - l) -
+      1.19 * pore +
       q * 0.65 +
       0.46 * fine +
       0.18 * n(1.7 * x, y * 1.7, z * 1.7);
-    const R = rad + edge * (lump + 0.55 * n(x * 0.12, z * 0.12, y * 0.18));
+    // The crust pinches in below the two melted corners, with larger
+    // pressed fissures interrupting the smaller clusters of ground meat.
+    const fault =
+      gauss(n(x * 0.105, z * 0.12, y * 0.082) + 0.13 * q, 0.105) *
+      clamp(0.5 + n(x * 0.17, y * 0.18, z * 0.17));
+    const R =
+      rad +
+      edge *
+        (lump +
+          1.15 * n(x * 0.12, z * 0.12, y * 0.18) -
+          1.52 * fault +
+          gauss(y - 29, 3.8) * (0.7 + 1.25 * n(x * 0.075, z * 0.08, y * 0.1)));
     const top = smooth(clamp((y - 31) / 7)),
       base = smooth(clamp((32 - y) / 7));
     const H =
       y +
       (topOfSteak(x, z) - 39) * top +
-      base * (0.77 * n(0.12 * x, 0.12 * z) - 0.22) +
+      base * (1.13 * n(0.12 * x, 0.12 * z) + 0.31) +
       lump * (0.31 * top - 0.61 * base) +
       edge * (0.47 * q + 0.48 * fine);
     const scorch =
-      0.84 -
-      0.18 * gauss(y - 36.8, 1.8) -
+      0.93 -
+      0.24 * gauss(y - 36.8, 1.8) -
       0.13 * gauss(y - 25, 1.6) +
       0.11 * n(x * 0.09, y * 0.15, z * 0.1);
     const pigment =
       (0.95 +
-        0.21 * lump -
+        0.15 * lump -
+        0.33 * fault * edge -
         0.22 * pore +
         0.1 * n(x * 0.42, y * 0.3, z * 0.38)) *
       scorch;
@@ -379,7 +397,7 @@ for (const [begin, end, steps, cap] of [
       H,
       R * cos(a),
       ...uv,
-      tint([127, 68, 46], clamp(pigment, 0.25, 1.32)),
+      tint([133, 79, 56], clamp(pigment, 0.25, 1.32)),
     ];
   });
 
@@ -388,14 +406,14 @@ for (const [begin, end, steps, cap] of [
 function cheese(p, top) {
   const drops = top
     ? [
-        [0.641, 0.269, 13.3],
-        [-0.985, 0.244, 11.9],
+        [0.663, 0.308, 14.7],
+        [-0.917, 0.31, 11.9],
         [-1.45, 0.113, 3],
         [2.28, 0.245, 9.3],
         [-2.65, 0.21, 11.1],
       ]
     : [
-        [0.23, 0.077, 3.32],
+        [0.15, 0.062, 1.43],
         [-1.38, 0.22, 10.9],
         [1.42, 0.26, 7.3],
         [2.91, 0.198, 10.4],
@@ -431,8 +449,8 @@ function cheese(p, top) {
     const lip = top ? 1 : 0;
     let common = 0;
     for (const [b, w, h] of [
-      [0.641, 0.269, 13.3],
-      [-0.985, 0.244, 11.9],
+      [0.663, 0.308, 14.7],
+      [-0.917, 0.31, 11.9],
       [2.28, 0.245, 9.3],
       [-2.65, 0.21, 11.1],
     ]) {
@@ -443,48 +461,48 @@ function cheese(p, top) {
     const outer =
       pressed(a) -
       0.61 +
-      lip * 1.0 +
+      lip * 1.42 +
       0.47 * n(5 * sa, 5 * ca) +
       0.24 * n(14 * sa, 14 * ca);
     const free = clamp(fall / 7);
-    if (!top) fall += 0.51 * common;
+    if (!top) fall += 0.23 * common;
     const k = clamp((t - 0.805) / 0.195);
     const rim = clamp((t - 0.72) / 0.28);
     const radius =
-      t * outer +
-      (1.74 + lip * 0.22) * sin(k * PI) * k +
+      t * outer -
+      (1 - lip) * clamp(common / 7) * 1.78 * k +
+      (1.89 + lip * 0.58) * sin(k * PI) * k +
       free * 1.52 * k +
       0.93 * k;
     const x = sa * radius,
       z = ca * radius;
     const thin =
-      (0.58 + 0.09 * n(0.17 * x, 0.17 * z) + 0.04 * n(0.55 * x, 0.55 * z)) *
+      (0.53 + 0.073 * n(0.17 * x, 0.17 * z) + 0.04 * n(0.55 * x, 0.55 * z)) *
       (1 - 0.28 * k);
-    const roll = clamp(k * k * (free + 0.22));
-    let R = radius + roll * thin * face;
+    const roll = smooth(clamp((k - 0.3) / 0.61)) * clamp(free + 0.22);
+    let R;
     const dip =
       fall * (0.98 * k ** 2.5 + 0.02 * rim) +
       rim *
         rim *
-        (1.59 + 0.33 * n(10 * sa, 10 * ca) + 0.23 * n(23 * sa, 23 * ca));
+        (1.29 + 0.51 * n(10 * sa, 10 * ca) + 0.23 * n(23 * sa, 23 * ca));
     const H =
       topOfSteak(x, z) +
-      0.32 +
-      lip * 1.12 +
+      0.51 +
+      lip * 1.115 +
       thin * face * (1 - 0.84 * roll) -
       dip +
       rim * (0.34 * n(7 * sa, 7 * ca, lip) + 0.18 * n(x * 0.37, z * 0.37));
     // The melted sheet rolls over the shoulder before falling. Ease each sample
     // outside the measured patty envelope to keep the grilled edge covered.
-    const shoulder =
-      pressed(a) + 1.14 + lip * 0.91 - 0.074 * max(0, H - 33) ** 2;
-    const clearance = shoulder + thin * face * 0.88;
-    const extra = clearance - R;
-    R +=
-      smooth(clamp(k * 2)) *
-      smooth(clamp((38.25 - H) / 2.3)) *
-      (extra + sqrt(extra * extra + 0.16)) *
-      0.5;
+    // Ease both sides over a common curve before offsetting the faces.
+    // Moving the inner face independently can invert the sheet at a corner.
+    const wrap = smooth(clamp((fall - 1) / 5));
+    const drape = smooth(clamp((k - 0.15) / 0.74));
+    const edgeRadius =
+      pressed(a) + 2.21 + lip * 1.64 + 0.46 * n(sa * 7, ca * 7);
+    const contour = mix(outer * 0.835, edgeRadius, smooth(clamp(k * 1.23)));
+    R = mix(radius, contour + 0.34 * k, wrap * drape) + roll * thin * face;
     return [
       sa * R,
       H,
@@ -515,7 +533,7 @@ function sauceLayer(p, y, r) {
       const spill =
         1.3 * bump(a, -0.42, 0.19) +
         1.2 * bump(a, 0.4, 0.4) +
-        0.94 * bump(a, 1.14, 0.21) +
+        1.13 * bump(a, 1.14, 0.21) +
         bump(a, 2.4, 0.15) +
         0.85 * bump(a, -1.69, 0.2);
       const rim =
@@ -525,20 +543,27 @@ function sauceLayer(p, y, r) {
       const R =
         t *
         (r +
-          0.44 * rim +
-          (p === sauce ? 1.38 * spill + 1.51 * cos(a) - 2.26 : 0));
+          0.88 * rim +
+          (p === sauce
+            ? 3.85 * spill +
+              1.7 * cos(a) -
+              5.29 -
+              5.4 * bump(a, -0.08, 0.133) -
+              4.7 * bump(a, 0.87, 0.105) -
+              4.9 * bump(a, -0.93, 0.19)
+            : 0));
       return [
         (p === sauce ? -1 : 0) + R * sin(a),
         y +
           dy *
             (p === sauce
-              ? 1.46 + t ** 4 * (spill * 0.32 + 0.15 * sin(9 * a))
+              ? 1.39 + t ** 4 * (spill * 0.64 + 0.24 * sin(9 * a))
               : 1) +
           t * n(4 * sin(a), 4 * cos(a)) * 0.84 -
           (p === sauce
             ? t ** 6 *
-              (2.2 +
-                1.67 * spill +
+              (0.08 +
+                2.43 * spill +
                 0.88 * sin(a * 5) +
                 0.64 * cos(a * 9) -
                 0.23 * rim)
@@ -550,7 +575,7 @@ function sauceLayer(p, y, r) {
     },
   );
 }
-sauceLayer(sauce, 17.87, 55.02);
+sauceLayer(sauce, 17.64, 54.34);
 sauceLayer(spread, 58.15, 50.3);
 // Sautéed onion ribbons. Each cut strip has a flattened, twisting cross section.
 function onion(a, r, y, len, w, arc, k) {
@@ -572,9 +597,9 @@ function onion(a, r, y, len, w, arc, k) {
       size * 0.81 * n(t * 11, 2 * cos(u * tau), r + 2 * sin(u * tau));
     const h =
       y +
-      1.98 * sin(t * 3 + phase) +
+      1.45 * sin(t * 3 + phase) +
       0.6 * n(t * 6, r) +
-      sin(tau * u + t * 0.66) * size * w * 0.7 +
+      sin(tau * u + t * 0.66) * size * w * 0.575 +
       t * k +
       0.43 * size * n(2 * cos(u * tau), t * 12, phase + 2 * sin(u * tau)) -
       1.18 * (1 - size);
@@ -598,23 +623,48 @@ for (let i = 0; i < 38; i++)
     rnd(-3, 4),
     rnd(-1.6, 1.6),
   );
-for (let i = 0; i < 18; i++)
+for (let i = 0; i < 13; i++)
   onion(
-    (i * tau) / 18,
-    rnd(44, 48),
+    (i * tau) / 13 + rnd(-0.19, 0.17),
+    rnd(35, 46),
     rnd(43.1, 44.6),
-    rnd(10, 21),
-    rnd(2.4, 4),
+    rnd(8, 17),
+    rnd(2.65, 4.8),
     rnd(0, 4),
     rnd(-1.9, 1.9),
   );
-onion(0.05, 48, 44.5, 18, 4.12, 1.45, 2.4);
+onion(0.06, 48.5, 44.5, 15, 5.17, 2.1, 2.3);
+onion(0.86, 46, 43.4, 17, 4.12, 2.45, -2.37);
 onion(-0.1, 43, 43.4, 19, 4.7, 1.12, 1.3);
 onion(-0.79, 47, 44, 21, 3.1, 3, -1.2);
+// The cooked centres of the onions form a shallow, sticky mound.
+lathe(
+  jam,
+  [
+    [0, 40],
+    [19, 40.5],
+    [30, 40.3],
+    [39, 41],
+    [43, 43.8],
+    [37, 46.6],
+    [29, 47.6],
+    [16, 47.3],
+    [0, 46.1],
+  ],
+  100,
+  20,
+  (a, r, y, u, v) => {
+    const x = r * sin(a),
+      z = r * cos(a),
+      ridge = n(x * 0.27, z * 0.27, y * 0.18);
+    const R = r * (1 + 0.07 * n(x * 0.073, z * 0.073) + 0.042 * ridge);
+    return [R * sin(a), y + ridge * 1.1, R * cos(a), u, v, 0.84 + 0.32 * ridge];
+  },
+);
 for (const [x, y, z, r, tilt] of [
-  [-25.2, 48.35, 35, 15.4, 0.15],
-  [30, 48.4, 26, 15.7, 0.09],
-  [-13, 48, -27, 16, -0.1],
+  [-35.9, 48.28, 22.2, 15.3, 0.19],
+  [23.3, 48.3, 24.7, 15.1, -0.06],
+  [-8, 48, -26, 16, -0.1],
 ]) {
   lathe(
     pickles,
@@ -633,10 +683,10 @@ for (const [x, y, z, r, tilt] of [
       const R = t * (r + 0.27 * sin(13 * a) + 0.44 * cos(5 * a)),
         xx = R * sin(a),
         zz = R * cos(a);
-      h += sin(xx * 1.22) * 0.39;
+      h = h * 0.83 + sin(xx * 1.22) * 0.35 + 0.35 * n(xx * 0.27, zz * 0.31);
       return [
         x + xx,
-        y + h * cos(tilt) - zz * sin(tilt),
+        y + h * cos(tilt) - zz * sin(tilt) + (x < -30 ? 0.135 * xx : 0),
         z + zz * cos(tilt) + h * sin(tilt),
         0.5 + xx / 34,
         clamp(0.5 + zz / 34 + h * 0.017),
@@ -645,16 +695,16 @@ for (const [x, y, z, r, tilt] of [
     },
   );
 }
-for (let i = 0; i < 755; i++) {
+for (let i = 0; i < 587; i++) {
   const a = rnd(0, tau),
-    r = i < 228 ? rnd(6, 44) : rnd(42, 51.72);
+    r = i < 228 ? rnd(6, 44) : rnd(40, 51.2) + 2.24 * n(9 * sin(a), 9 * cos(a));
   oval(
     crisp,
     sin(a) * r,
-    54.15 + rnd(-2.44, 2.38),
+    53.62 + rnd(-2.48, 2.39),
     cos(a) * r,
     rnd(1.7, 5.62),
-    rnd(0.7, 2.47),
+    rnd(0.55, 1.97),
     rnd(1.0, 3.42),
     rnd(0, tau),
     rnd(-1.6, 1.6),
@@ -663,15 +713,49 @@ for (let i = 0; i < 755; i++) {
     i < 228 ? 3 : 5,
   );
 }
+// Thin strips curl back around a tangential axis, darker at the fried ends.
+for (let i = 0; i < 148; i++) {
+  const a = rnd(0, tau),
+    radius = rnd(44, 51.8) + n(8 * sin(a), 8 * cos(a)) * 1.6,
+    h = rnd(50.26, 55.09),
+    twist = rnd(-1.9, 1.9),
+    l = rnd(2, 6.6),
+    width = rnd(0.98, 2.67),
+    tone = rnd(0.74, 1.36),
+    phase = rnd(0, tau);
+  grid(crisp, 7, 10, (u, v) => {
+    const t = 2 * v - 1,
+      theta = a + (t * l) / radius,
+      k = sin(PI * v) ** 0.44,
+      w = width * k * cos(tau * u),
+      d = 0.58 * k * sin(tau * u),
+      fold = twist * t + phase;
+    const r =
+      radius + 1.19 * sin(t * 3 + phase) + w * cos(fold) - d * sin(fold);
+    return [
+      sin(theta) * r,
+      h +
+        twist * t +
+        1.2 * cos(t * 4 + phase) +
+        w * sin(fold) +
+        d * cos(fold) +
+        0.26 * k * n(u * 5, v * 13, i),
+      cos(theta) * r,
+      u,
+      v,
+      tone * (0.57 + 0.56 * k + 0.14 * n(v * 8, u * 2, i)),
+    ];
+  });
+}
 // A broken, compressed bed of fine fried onion retains the larger crisp pieces.
 lathe(
   crisp,
   [
     [0, 52.7],
     [15, 52.5],
-    [32, 52],
-    [46, 52.1],
-    [50, 52.8],
+    [32, 51.34],
+    [46, 49.8],
+    [50, 51.45],
     [51, 54.1],
     [50, 55.6],
     [42, 56.5],
@@ -685,10 +769,10 @@ lathe(
     const x = r * sin(a),
       z = r * cos(a),
       crunch = n(x * 0.42, z * 0.42, y * 0.61) + 0.47 * n(x * 0.85, z * 0.85);
-    const R = r + (crunch * r) / 54;
+    const R = r + ((crunch * 1.7 + 1.12 * n(x * 0.14, z * 0.14)) * r) / 54;
     return [
       R * sin(a),
-      y + crunch * 0.8,
+      y + crunch * 1.14,
       R * cos(a),
       0.5 + x / 108,
       0.5 + z / 108,
@@ -713,8 +797,8 @@ function leaf(
   const seed = rnd(1, 63),
     k = rnd(0.29, 0.77),
     bend = rnd(-0.19, 0.22);
-  const pale = [202, 214, 129],
-    green = [79, 126, 13],
+  const pale = [219, 224, 159],
+    green = [66, 122, 8],
     c = green.map((x, j) => mix(x, pale[j], shade));
   const offset = rand() * 0.32,
     offsetY = rand() * 0.22;
@@ -727,7 +811,7 @@ function leaf(
     const rib = k + 0.11 * sin(v * 2.7 + seed),
       l = u - rib;
     const scallop =
-      1.35 * n(u * 5, seed) + 0.94 * n(u * 13, seed) + 0.38 * n(u * 23, seed);
+      1.76 * n(u * 5, seed) + 0.94 * n(u * 13, seed) + 0.38 * n(u * 23, seed);
     const L =
       length + skew * across + scallop - 0.7 * w * max(0, abs(across) - 0.375);
     const V = v * L;
@@ -735,7 +819,7 @@ function leaf(
       air = smooth(clamp((start + V - 45) / 9));
     const curve =
       roll * (0.68 + 0.54 * sin(4 * u + seed) + 0.25 * sin(11 * u + v + seed));
-    const arc = (drop + curve * 3.1) / max(4, L * 0.46);
+    const arc = (drop + curve * 2.71) / max(4, L * 0.46);
     const extent = max(0, (v - 0.54) * L),
       t = (arc * extent) / max(1, 0.46 * L);
     const dx = abs(t) < 0.005 ? extent : (extent * sin(t)) / t,
@@ -752,27 +836,33 @@ function leaf(
         0.115 * fold -
         0.065 * fold * sin(u * 9 + v * 6 + seed));
     const X =
-      width * across + bend * V + 1.12 * fold1 * fold + 0.56 * n(4 * v, seed);
+      width * across +
+      bend * V +
+      (outer ? 2.08 * sin(seed) * v * v : 0) +
+      1.12 * fold1 * fold +
+      0.56 * n(4 * v, seed);
     let D = start + V - extent + dx + (0.53 * fold1 + 0.49 * scallop) * v;
-    const Z =
+    let Z =
       height +
-      (0.64 + air * 1.47) * (fold1 + 0.46 * ripple) +
+      (0.78 + air * 1.7) * (fold1 + 0.46 * ripple) +
       air * (curve * 0.75 + 1.09 * sin(11 * v + seed + u * 5)) +
       0.58 * sin(v * PI) +
-      0.37 * crease -
+      0.55 * crease -
       dy * 1.47 -
-      0.16 * fold * drop +
+      0.13 * fold * drop +
       0.24 * n(u * 6, v * 4, seed);
+    // Keep fine shreds pressed to the sauce. Only the larger cuts hang free.
+    if (outer && drop < 5) Z = max(Z, 16.8 + 1.32 * fold1);
     if (outer) {
       const hang =
         smooth(clamp((21 - Z) / 5)) * smooth(clamp((start + V - 48) / 5));
-      D += hang * max(0, 58.4 - D);
+      D += hang * max(0, 55.8 + 1.37 * fold1 - D);
     }
     const colour = c.map((g, j) =>
       mix(
         g,
         [225, 230, 167][j],
-        0.65 * crease +
+        0.72 * crease +
           0.16 * (1 - v) +
           0.17 * n(u * 5, v * 4, seed) +
           0.16 *
@@ -828,7 +918,7 @@ for (let i = 0; i < 16; i++) {
     (i * tau) / 16 + rnd(-0.095, 0.095),
     rnd(20, 29),
     r,
-    rnd(49, 54) - r,
+    rnd(47.8, 53.8) - r,
     rnd(0.3, 3),
     rnd(-6, 6),
     rnd(0.06, 0.68),
@@ -838,11 +928,11 @@ for (let i = 0; i < 16; i++) {
 }
 for (const [a, w, d, drop, skew, shade, curl] of [
   [-1.4, 14, 55, 2, 2, 0.56, -1.7],
-  [-0.89, 20, 56, 1, 1, 0.08, -1.02],
+  [-0.92, 23, 58, 4.5, 4, 0.04, -1.55],
   [-0.63, 13, 56, 2, 2, 0.41, 1.23],
-  [-0.08, 19, 60, 9.7, -3.6, 0.104, 0.39],
-  [0.26, 16, 55, 1, 4, 0.17, -1.35],
-  [0.99, 27, 56, 1, -1, 0.19, -1.35],
+  [-0.105, 18, 60, 9.5, 1.3, 0.074, 0.82],
+  [0.26, 14, 53, 0.6, 6, 0.18, -1.95],
+  [0.98, 23, 55, 2.25, -6, 0.14, -1.69],
   [1.44, 15, 57, 3, 1, 0.3, 1.6],
   [1.73, 14, 62, 12, 4, 0.68, 0.71],
   [2.5, 20, 57, 4, -3, 0.74, 0.57],
@@ -858,8 +948,8 @@ for (let i = 0; i < 1160; i++) {
     rand() >
     clamp(
       1.3 -
-        0.011 * r -
-        0.17 * cos(a) +
+        0.013 * r -
+        0.31 * cos(a) +
         0.21 * n(sin(a) * r * 0.09, cos(a) * r * 0.09),
     )
   )
@@ -887,6 +977,45 @@ for (let i = 0; i < 1160; i++) {
     5,
     3,
   );
+}
+// Compression in the served pose. Let the crown seat lower on the
+// pickle-free side. The same displacement field applies to its seeds.
+for (const [i, p] of parts.entries()) {
+  for (let k = 0; k < p.pos.length; k += 3) {
+    const x = p.pos[k],
+      y = p.pos[k + 1],
+      z = p.pos[k + 2];
+    const press = 1.27 + 0.012 * x + 0.57 * n(0.04 * x, 0.04 * z);
+    if (i === 3) p.pos[k + 1] -= press + 0.144 * (y - 24);
+    if (i >= 4 && i <= 6) p.pos[k + 1] -= press + 2.17;
+    if (i === 7) p.pos[k + 1] -= press + 2.32;
+    if (i === 8) p.pos[k + 1] -= press + 2.54 + 0.83 * n(0.082 * x, 0.076 * z);
+    if (i >= 9) p.pos[k + 1] -= press + 3.12 + 0.58 * n(0.053 * x, 0.056 * z);
+  }
+}
+// Shape the crust to the inside of both actual cheese returns. Use a
+// soft minimum across neighbouring samples to retain deep crevices.
+const collar = Array.from({ length: 360 }, () => []);
+const sector = (x, z) => Math.round((Math.atan2(x, z) * 360) / tau + 360) % 360;
+for (const p of [lower, upper])
+  for (let j = 0; j < p.pos.length; j += 3) {
+    const [x, y, z] = p.pos.slice(j, j + 3),
+      r = hypot(x, z);
+    if (r > 46 && y < 34.9) collar[sector(x, z)].push([r, y]);
+  }
+for (let j = 0; j < beef.pos.length; j += 3) {
+  const [x, y, z] = beef.pos.slice(j, j + 3),
+    r = hypot(x, z);
+  if (r < 44) continue;
+  const bin = sector(x, z);
+  let rr = r;
+  for (let k = -3; k <= 3; k++)
+    for (const [R, H] of collar[(bin + k + 360) % 360]) {
+      const limit = R - 0.39 + 0.116 * k * k + 0.29 * (H - y) ** 2;
+      rr = min(rr, limit);
+    }
+  beef.pos[j] *= rr / r;
+  beef.pos[j + 2] *= rr / r;
 }
 if (!draft) {
   // Arc lengths in millimetres. UV textures sourced solely from the kitchen and assembled photos.
@@ -1009,17 +1138,17 @@ if (!draft) {
           crack * 0.33 +
           rand() * 0.32,
         clamp(
-          0.302 +
-            0.059 * toasted +
+          0.229 +
+            0.035 * toasted +
             0.042 * grain +
             0.143 * pore +
             0.078 * crack,
-          0.215,
+          0.18,
           0.49,
         ),
       ];
     },
-    0.112,
+    0.087,
   );
   await material(
     heel,
@@ -1117,8 +1246,7 @@ if (!draft) {
         const [cx, dir, zoom] = strips[index % strips.length];
         const sx =
           cx + dir * (t * 184 * zoom + 6 * wave + 4 * sin(11 * v + index));
-        const sy =
-          657 + 27.5 * sin((v - 0.51) * 6.1 + index * 0.14) + 3 * grain;
+        const sy = 657 + clamp(105 * (v - 0.5) + 6 * wave + 4 * grain, -28, 28);
         const [r, g, b] = sample(
           "product",
           clamp(sx, 344, 652),
@@ -1137,7 +1265,7 @@ if (!draft) {
       );
       const char = clamp(0.6 + n(0.34 * X, 0.28 * Y, 0.34 * Z));
       const d =
-        photographed * (0.59 + 0.73 * side) +
+        photographed * (0.74 + 0.98 * side) +
         31 * wave +
         33 * grain -
         64 * gap * char +
@@ -1161,10 +1289,10 @@ if (!draft) {
         246 + 1.27 * d,
         239 + 1.35 * d,
         pores,
-        clamp(0.54 - 0.427 * oil + 0.106 * gap + 0.083 * grain, 0.236, 0.665),
+        clamp(0.49 - 0.41 * oil + 0.106 * gap + 0.083 * grain, 0.198, 0.665),
       ];
     },
-    0.61,
+    0.49,
   );
   await material(
     greens,
@@ -1245,7 +1373,7 @@ if (!draft) {
       const f = n(x * 0.07, y * 0.15) * 0.72 + n(x * 0.21, y * 0.25) * 0.41;
       return [
         ...grey(254 + f * 14, f * 0.61 + 0.18 * rand()),
-        0.284 + 0.047 * f + 0.033 * n(x * 0.14, y * 0.2),
+        0.242 + 0.039 * f + 0.033 * n(x * 0.14, y * 0.2),
       ];
     },
     0.125,
@@ -1258,7 +1386,10 @@ if (!draft) {
     .setBaseColorTexture(sauce.mat.getBaseColorTexture())
     .setNormalTexture(sauce.mat.getNormalTexture());
   for (let i = 0; i < spread.rgb.length; i++) spread.rgb[i] /= 0.94;
+  lower.originalRough = 0.307;
   lower.mat
+    .setMetallicRoughnessTexture(upper.mat.getMetallicRoughnessTexture())
+    .setRoughnessFactor(0.83)
     .setNormalTexture(upper.mat.getNormalTexture())
     .setBaseColorTexture(upper.mat.getBaseColorTexture());
   for (let i = 0; i < lower.rgb.length; i++) lower.rgb[i] /= 0.94;
@@ -1430,45 +1561,85 @@ if (!draft) {
     normals(p);
     addMesh(p);
   }
-  const lifts = [
-    0, 24, 55, 79, 111, 136, 158, 183, 207, 240, 240, 240, 264, 264,
+  // Target lift, release time, settling time, lateral/depth drift, pitch,
+  // roll, yaw and pivot height (mm / normalized time / degrees).
+  const lid = [240, 0.154, 0.883, -3, -4, -3.3, 2.6, -4, 72];
+  const pin = [264, 0, 0.92, 12, 4, 0, -6, 5, 109];
+  const flight = [
+    [0, 0, 1, 0, 0, 0, 0, 0, 0],
+    [24, 0.414, 1, -1, 1, -1.7, -1, 2, 17],
+    [55, 0.365, 0.985, 4, 4, 3.8, 3, -4, 21],
+    [79, 0.346, 0.971, -2, -2, 2.6, -2, 2, 28],
+    [111, 0.317, 0.957, 3, 3, 3.5, 2, -4, 35],
+    [136, 0.288, 0.945, -4, -1, -2.5, -3, 6, 36],
+    [158, 0.254, 0.934, 2, 4, 2.4, 3, -3, 40],
+    [183, 0.225, 0.915, 5, 1, 5.3, -4.3, 8, 45],
+    [207, 0.19, 0.903, -4, 2, 2.8, -2, -5, 50],
+    lid,
+    lid,
+    lid,
+    pin,
+    pin,
   ];
+  const frames = Array.from({ length: 35 }, (_, i) => i / 30);
   const clip = doc.createAnimation("Voir les ingrédients");
-  const input = attr("SCALAR", Float32Array.of(0, 0.21, 1));
+  const input = attr("SCALAR", Float32Array.from(frames));
+  const ease = (t, a, b) => smooth(clamp((t - a) / (b - a)));
   for (const [i, node] of root.listChildren().entries()) {
-    const lift = lifts[i] / 1000;
-    const pull = i >= 12 ? 0.024 : 0;
+    const row = flight[i],
+      [height, begin, end, dx, dz, rx, rz, ry, centre] = row;
+    const pick = row === pin;
+    const lift = height / 1000,
+      pull = pick ? 0.024 : 0;
     node.setExtras({ lift, pull, layer: i + 1 });
     if (!lift) continue;
-    const [x, y, z] = node.getTranslation();
-    const samp = doc
-      .createAnimationSampler()
-      .setInput(input)
-      .setOutput(
-        attr(
-          "VEC3",
-          Float32Array.of(
-            x,
-            y,
-            z,
-            x + pull * 0.101,
-            y + pull,
-            z,
-            x + pull * 0.101,
-            y + lift,
-            z,
-          ),
+    const pivot = new Vector3(0, centre / 1000, 0);
+    const start = new Vector3(...node.getTranslation()).sub(pivot);
+    const translations = [],
+      rotations = [];
+    for (const seconds of frames) {
+      const t = seconds / frames.at(-1),
+        u = pick ? ease(t, 0.154, 0.883) : ease(t, begin, end);
+      const draw = pick ? ease(t, 0, 0.175) : 0;
+      const breeze = sin(PI * u);
+      const sway = u + breeze * 0.45;
+      const flutter = i === 2 ? sin(3 * PI * u) * breeze : 0;
+      const rad = PI / 180;
+      const q = new Quaternion().setFromEuler(
+        new Euler(
+          (rx * sway + 3.1 * flutter) * rad,
+          ry * sway * rad,
+          (rz * sway - 2.7 * flutter) * rad,
         ),
       );
-    clip
-      .addSampler(samp)
-      .addChannel(
-        doc
-          .createAnimationChannel()
-          .setSampler(samp)
-          .setTargetNode(node)
-          .setTargetPath("translation"),
-      );
+      const move = start.clone().applyQuaternion(q).add(pivot);
+      move.x += 0.101 * pull * draw + (dx * sway) / 1000;
+      move.z += (dz * (u + 0.88 * breeze)) / 1000;
+      move.y += pull * draw + (lift - pull) * u;
+      // The light pieces coast slightly past their seats. No idle loop.
+      if (i === 2 || i === 7 || i === 8)
+        move.y += 0.0028 * sin(PI * ease(t, 0.74, end));
+      translations.push(...move.toArray());
+      rotations.push(...q.toArray());
+    }
+    for (const [path, type, values] of [
+      ["translation", "VEC3", translations],
+      ["rotation", "VEC4", rotations],
+    ]) {
+      const sampler = doc
+        .createAnimationSampler()
+        .setInput(input)
+        .setOutput(attr(type, Float32Array.from(values)));
+      clip
+        .addSampler(sampler)
+        .addChannel(
+          doc
+            .createAnimationChannel()
+            .setSampler(sampler)
+            .setTargetNode(node)
+            .setTargetPath(path),
+        );
+    }
   }
   const web = await io.writeBinary(doc);
   const report = await validateBytes(web, { maxIssues: 12 });

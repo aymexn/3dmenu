@@ -4,12 +4,12 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 // Height in millimetres in the fully separated pose. Alternating callouts keep the
 // text legible when the stack has only 250 CSS pixels of vertical space.
 export const layers = [
-  [320, "Brioche", "Brioche"],
-  [261, "Oignons frits", "Fried onions"],
-  [231, "Cornichons", "Pickles"],
-  [202, "Oignons caramélisés", "Caramelised onions"],
-  [163, "Double cheddar Wyke", "Double Wyke cheddar"],
-  [110, "Steak Angus", "Angus beef"],
+  [315, "Brioche", "Brioche"],
+  [257, "Oignons frits", "Fried onions"],
+  [228, "Cornichons", "Pickles"],
+  [198, "Oignons caramélisés", "Caramelised onions"],
+  [158, "Double cheddar Wyke", "Double Wyke cheddar"],
+  [107, "Steak Angus", "Angus beef"],
   [76, "Salade iceberg", "Iceberg lettuce"],
   [41, "Sauce West Coast", "West Coast sauce"],
   [9, "Pain noir", "Black bun"],
@@ -26,14 +26,20 @@ export async function makeStage(
   root.traverse((obj) => {
     if (obj instanceof T.Mesh) pieces.push(obj);
   });
-  const reset = pieces.map((m) => ({
-    m,
-    y: m.position.y,
-    x: m.position.x,
-    pull: Number(m.userData.pull ?? 0),
-    lift: Number(m.userData.lift),
-  }));
+  // Sample an absolute time in the authored clip. Pin, flag and food
+  // therefore retrace exactly the same path even after repeated reversals.
+  const clip = gltf.animations[0];
+  const paper = pieces.find((m) => m.userData.layer === 14);
+  const marker = new T.Vector3(-0.009, 0.122, -0.004);
+  root.updateMatrixWorld(true);
+  paper?.worldToLocal(marker);
+  const mixer = new T.AnimationMixer(root);
+  const menu = host.closest("main");
   const release = () => {
+    mixer.stopAllAction();
+    mixer.uncacheRoot(root);
+    menu?.style.removeProperty("--tray");
+    menu?.style.removeProperty("--tray-alpha");
     const textures = new Set<T.Texture>();
     for (const m of pieces) {
       m.geometry.dispose();
@@ -51,8 +57,14 @@ export async function makeStage(
     return;
   }
   signal.addEventListener("abort", release, { once: true });
-  if (reset.some(({ lift }) => !Number.isFinite(lift)))
-    throw Error("Missing layer heights");
+  if (!clip?.duration) {
+    release();
+    throw Error("Missing West Coast reveal");
+  }
+  const duration = clip.duration;
+  const action = mixer.clipAction(clip).setLoop(T.LoopOnce, 1).play();
+  action.clampWhenFinished = true;
+  action.paused = true;
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(18, 1, 0.01, 2);
   const renderer = new T.WebGLRenderer({
@@ -109,7 +121,6 @@ export async function makeStage(
   const labels = host.querySelectorAll<HTMLElement>("[data-label]");
   const shade = host.querySelector<HTMLElement>("[data-shade]")!;
   const point = new T.Vector3();
-  let closedHeight = 0;
   let w = 1,
     h = 1,
     yaw = 0,
@@ -123,25 +134,18 @@ export async function makeStage(
     point.set(x, y, z).applyMatrix4(root.matrixWorld).project(camera);
   const px = (v: number) => v.toFixed(2) + "px";
   function render() {
-    const pull = T.MathUtils.smoothstep(phase, 0, 0.24);
-    const t = T.MathUtils.smoothstep(phase, 0.16, 1);
-    for (const { m, x, y, lift, pull: distance } of reset) {
-      m.position.y = y + (lift - distance) * t + distance * pull;
-      m.position.x = x + 0.101 * distance * pull;
-    }
+    const pull = T.MathUtils.smoothstep(phase, 0, 0.175);
+    // Track the top of the moving pin. Leave clearance at every frame,
+    // including the short interval when only the pick has moved.
+    const t = T.MathUtils.smoothstep(phase, 0.154, 0.883);
+    action.time = phase * duration;
+    mixer.update(0);
     root.rotation.y = -yaw;
     const tilt = T.MathUtils.degToRad(3 + pitch * (1 - 0.9 * t));
     const centre = 0.065 + 0.121 * t + 0.012 * pull;
     const span = Math.max(
-      T.MathUtils.lerp(
-        Math.max(
-          0.156 + 0.024 * pull + 0.00049 * Math.abs(pitch),
-          (0.17 * h) / w,
-        ),
-        Math.max(0.44, (0.302 * h) / w),
-        t,
-      ),
-      ((1 - t) * h * 0.156) / Math.max(1, closedHeight || h),
+      0.156 + 0.024 * pull + 0.249 * t + 0.00049 * Math.abs(pitch) * (1 - t),
+      ((0.17 + 0.118 * t) * h) / w,
     );
     const reach = 0.45 + t * 1.25;
     camera.position.set(
@@ -155,13 +159,11 @@ export async function makeStage(
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     root.updateMatrixWorld();
-    const marker = project(
-      -0.009 + 0.002424 * pull,
-      0.122 + t * 0.24 + 0.024 * pull,
-      -0.004,
-    );
-    flag.style.left = px((w * (1 + marker.x)) / 2);
-    flag.style.top = px((h * (1 - marker.y)) / 2);
+    if (paper) {
+      point.copy(marker).applyMatrix4(paper.matrixWorld).project(camera);
+      flag.style.left = px((w * (1 + point.x)) / 2);
+      flag.style.top = px((h * (1 - point.y)) / 2);
+    }
     flag.style.width = px(Math.max(52, (h * 0.036) / span));
     flag.style.height = px(Math.max(46, (h * 0.025) / span));
     shade.style.top = px((h * (1 - project(0, 0, 0).y)) / 2);
@@ -172,10 +174,12 @@ export async function makeStage(
       el.style.top = px((h * (1 - project(0, y, 0).y)) / 2);
       el.style.setProperty(
         "--inset",
-        px(Math.max(5, w / 2 - (0.057 * h) / span - 212)),
+        px(Math.max(5, w / 2 - (0.063 * h) / span - 212)),
       );
-      el.style.opacity = String(Math.max(0, (t - 0.82) / 0.18));
-      el.style.width = px(Math.min(212, w / 2 - (0.057 * h) / span - 5));
+      el.style.opacity = String(
+        T.MathUtils.smoothstep(phase, 0.84 + i * 0.006, 1),
+      );
+      el.style.width = px(Math.min(212, w / 2 - (0.063 * h) / span - 5));
     });
     host.dataset.phase = String(phase);
     host.dataset.orbit = String(yaw);
@@ -184,20 +188,28 @@ export async function makeStage(
   const resize = new ResizeObserver(() => {
     w = Math.max(host.clientWidth, 1);
     h = Math.max(host.clientHeight, 1);
-    if (phase === 0 && target === 0) closedHeight = h;
     renderer.setSize(w, h, false);
     render();
   });
   resize.observe(host);
   function tick(now: number) {
-    const step = Math.min(80, now - last) / 990;
+    const step = Math.min(100, Math.max(0, now - last)) / (duration * 1000);
     last = now;
     phase = reduce.matches
       ? target
       : target === 1
         ? Math.min(1, phase + step)
         : Math.max(0, phase - step);
-    render();
+    // Couple the tray and camera to one reversible clock, including when
+    // reduced motion is enabled or a close starts before the first lift.
+    const tray = 1 - T.MathUtils.smoothstep(phase, 0.082, 0.68);
+    menu?.style.setProperty("--tray", tray.toFixed(5) + "fr");
+    menu?.style.setProperty(
+      "--tray-alpha",
+      String(T.MathUtils.smoothstep(tray, 0.08, 0.78)),
+    );
+    // ResizeObserver handles a size change before the browser paints.
+    if (w === host.clientWidth && h === host.clientHeight) render();
     frame = phase === target ? 0 : requestAnimationFrame(tick);
   }
   signal.addEventListener(

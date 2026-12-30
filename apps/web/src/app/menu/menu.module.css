@@ -471,7 +471,8 @@
    padding. Keep the controls in document flow above the phone safe area. */
 .shelf {
   display: grid;
-  grid-template-rows: minmax(0, 1fr);
+  grid-template-rows: minmax(0, var(--tray, 1fr));
+  opacity: var(--tray-alpha, 1);
   min-width: 0;
   overflow: hidden;
 }
@@ -482,8 +483,8 @@
   align-content: start;
 }
 .root[data-expanded="true"] .shelf {
-  grid-template-rows: minmax(0, 0fr);
-  visibility: hidden;
+  grid-template-rows: minmax(0, var(--tray, 0fr));
+  pointer-events: none;
 }
 .root[data-expanded="true"] .stage {
   padding-bottom: max(2.1dvh, env(safe-area-inset-bottom));
@@ -509,20 +510,15 @@
     min-height: 0;
   }
   .root[data-expanded="true"] {
-    grid-template-columns: minmax(0, 1fr) 0;
+    grid-template-columns: 1fr 0px;
   }
   .root[data-expanded="true"] .stage {
     padding-block: 3.6dvh;
   }
 }
-@media (max-width: 899px) and (prefers-reduced-motion: no-preference) {
-  .root[data-expanded="true"] .shelf {
-    transition:
-      grid-template-rows 0.48s cubic-bezier(0.36, 0.04, 0.32, 1),
-      visibility 0s 0.48s;
-  }
-  .root[data-expanded="false"] .shelf {
-    transition: grid-template-rows 0.42s 0.13s ease-out;
+@media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
+  .root {
+    transition: grid-template-columns .48s ease;
   }
 }
 @media (max-width: 345px) {

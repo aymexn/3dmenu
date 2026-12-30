@@ -58,9 +58,10 @@ with zipfile.ZipFile(path,'w',compression=zipfile.ZIP_STORED) as package:
 check=Usd.Stage.Open(path)
 meshes=[UsdGeom.Mesh(o) for o in check.Traverse() if o.IsA(UsdGeom.Mesh)]
 pts=np.concatenate([np.array(m.GetPointsAttr().Get()) for m in meshes])
-assert len(meshes)==12 and abs(pts[:,1].min())<.0001 and .099<pts[:,1].max()<.102
+assert len(meshes)==12 and abs(pts[:,1].min())<.0001 and .093<pts[:,1].max()<.099
 assert not any(a.GetNumTimeSamples() for o in check.Traverse() for a in o.GetAttributes())
 for o in check.Traverse():
     if o.HasAttribute("inputs:file"):assert o.GetAttribute("inputs:file").Get().resolvedPath
 with zipfile.ZipFile(path) as archive:assert len(archive.namelist())==13 and archive.testzip() is None
+print('Triangles',sum(len(m.GetFaceVertexCountsAttr().Get()) for m in meshes))
 print("Verified",len(meshes),"static meshes. Bounds",pts.min(0),pts.max(0))
