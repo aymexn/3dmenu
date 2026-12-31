@@ -11,12 +11,17 @@ objects=sorted([obj for obj in scene.objects if obj.type=='MESH'], key=lambda ob
 assert len(objects)==14
 # Record the decoded web animation before centring the editable mesh pivots.
 poses=[]
+shapes=[o.data.shape_keys for o in objects if o.data.shape_keys]
+assert len(shapes)==4
+weights=[]
 for frame in range(35):
     scene.frame_set(frame)
     bpy.context.view_layer.update()
+    weights.append([k.key_blocks[1].value for k in shapes])
     poses.append([o.matrix_world.copy() for o in objects])
 scene.frame_set(0)
 for obj in objects: obj.animation_data_clear()
+for k in shapes: k.animation_data_clear()
 bpy.context.view_layer.update()
 for obj in objects:
     if obj.name.startswith(('13','14')): obj['web_only']=True
@@ -72,6 +77,14 @@ for i,obj in enumerate(objects):
 # Re-key around each new pivot. Keep all meshes directly below West Coast.
 scene.frame_start=1
 scene.frame_end=35
+for i,k in enumerate(shapes):
+    key=k.key_blocks[1]
+    assert weights[0][i]<.001 and weights[-1][i]>.999,weights
+    for f,values in enumerate(weights):
+        key.value=values[i]
+        key.keyframe_insert('value',frame=f+1)
+    for curve in k.animation_data.action.fcurves:
+        for point in curve.keyframe_points: point.interpolation='LINEAR'
 for i,ob in enumerate(objects):
     if i==0: continue
     base=ob.matrix_world.copy()

@@ -1,4 +1,5 @@
 import * as T from "three";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 // Height in millimetres in the fully separated pose. Alternating callouts keep the
@@ -20,7 +21,7 @@ export async function makeStage(
   url: string,
   signal: AbortSignal,
 ) {
-  const gltf = await new GLTFLoader().loadAsync(url);
+  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
   const root = gltf.scene;
   const pieces: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>[] = [];
   root.traverse((obj) => {
