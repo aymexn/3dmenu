@@ -282,8 +282,8 @@ export default function Menu() {
               <model-viewer
                 key="clean-ar"
                 ref={viewer}
-                src="/models/west-coast-ar.glb?v=5"
-                ios-src="/models/west-coast-ar.usdz?v=5"
+                src="/models/west-coast-ar.glb?v=5.1"
+                ios-src="/models/west-coast-ar.usdz?v=5.1"
                 alt="West Coast"
                 ar
                 ar-scale="fixed"
@@ -298,7 +298,7 @@ export default function Menu() {
               </model-viewer>
               {(mode === "loading" || mode === "ready") && (
                 <WestCoast
-                  url="/models/west-coast-mobile.glb?v=5"
+                  url="/models/west-coast-mobile.glb?v=6.0-47308d0c"
                   expanded={expanded}
                   en={en}
                   onToggle={toggle}

@@ -229,8 +229,11 @@ async function run() {
 
   await test('West Coast AR contains the same food as the web GLB without pick, flag or motion', async () => {
     const { NodeIO } = await import('@gltf-transform/core');
-    const { KHRMeshQuantization } = await import('@gltf-transform/extensions');
-    const io = new NodeIO().registerExtensions([KHRMeshQuantization]);
+    const { KHRMeshQuantization, EXTMeshoptCompression } = await import('@gltf-transform/extensions');
+    const { MeshoptDecoder } = await import('meshoptimizer');
+    await MeshoptDecoder.ready;
+    const io = new NodeIO().registerExtensions([KHRMeshQuantization, EXTMeshoptCompression])
+      .registerDependencies({'meshopt.decoder': MeshoptDecoder});
     const model = async variant => {
       const file = path.join(WEB_DIR, 'public', 'models', 'west-coast-' + variant + '.glb');
       const { json } = await io.readAsJSON(file);
@@ -262,6 +265,25 @@ async function run() {
     assert.equal(web.meshes.length, 14);
     assert.equal(web.nodes.filter(n => n.extras?.pull > 0).length, 2);
     assert.ok(web.animations.length);
+    // Compare the file served by the phone viewer after decoding, including the web-only morphs.
+    const mobile = await model('mobile');
+    assert.equal(mobile.meshes.length, web.meshes.length);
+    assert.equal(mobile.meshes.filter(m => m.primitives[0].targets).length, 4);
+    assert.equal(mobile.animations[0].channels.filter(c => c.target.path === 'weights').length, 4);
+    for (const [i, mesh] of mobile.root.listMeshes().entries()) {
+      const [a] = mesh.listPrimitives(), [b] = web.root.listMeshes()[i].listPrimitives();
+      assert.equal(a.getIndices().getCount(), b.getIndices().getCount());
+      for (const key of a.listSemantics()) {
+        assert.deepEqual(a.getAttribute(key).getArray(), b.getAttribute(key).getArray());
+      }
+      for (const [j, target] of a.listTargets().entries()) {
+        assert.deepEqual(target.getAttribute('POSITION').getArray(), b.listTargets()[j].getAttribute('POSITION').getArray());
+        assert.deepEqual(mesh.getWeights(), [0]);
+      }
+    }
+    for (const [i, map] of mobile.root.listTextures().entries()) {
+      assert.deepEqual(map.getImage(), web.root.listTextures()[i].getImage());
+    }
   });
 
   // 8. Required docs present

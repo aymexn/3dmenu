@@ -1,3 +1,4 @@
+import { stageReveal } from "./reveal";
 import * as T from "three";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -5,15 +6,15 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 // Height in millimetres in the fully separated pose. Alternating callouts keep the
 // text legible when the stack has only 250 CSS pixels of vertical space.
 export const layers = [
-  [315, "Brioche", "Brioche"],
-  [257, "Oignons frits", "Fried onions"],
-  [228, "Cornichons", "Pickles"],
-  [198, "Oignons caramélisés", "Caramelised onions"],
-  [158, "Double cheddar Wyke", "Double Wyke cheddar"],
-  [107, "Steak Angus", "Angus beef"],
-  [76, "Salade iceberg", "Iceberg lettuce"],
-  [41, "Sauce West Coast", "West Coast sauce"],
-  [9, "Pain noir", "Black bun"],
+  [308, "Brioche", "Brioche"],
+  [261, "Oignons frits", "Fried onions"],
+  [230, "Cornichons", "Pickles"],
+  [197, "Oignons caramélisés", "Caramelised onions"],
+  [155, "Double cheddar Wyke", "Double Wyke cheddar"],
+  [111, "Steak Angus", "Angus beef"],
+  [79, "Salade iceberg", "Iceberg lettuce"],
+  [46, "Sauce West Coast", "West Coast sauce"],
+  [16, "Pain noir", "Black bun"],
 ] as const;
 
 export async function makeStage(
@@ -21,7 +22,9 @@ export async function makeStage(
   url: string,
   signal: AbortSignal,
 ) {
-  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
+  const gltf = await new GLTFLoader()
+    .setMeshoptDecoder(MeshoptDecoder)
+    .loadAsync(url);
   const root = gltf.scene;
   const pieces: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>[] = [];
   root.traverse((obj) => {
@@ -66,8 +69,9 @@ export async function makeStage(
   const action = mixer.clipAction(clip).setLoop(T.LoopOnce, 1).play();
   action.clampWhenFinished = true;
   action.paused = true;
+  const reveal = stageReveal(pieces);
   const scene = new T.Scene(),
-    camera = new T.PerspectiveCamera(18, 1, 0.01, 2);
+    camera = new T.PerspectiveCamera(18, 1, 0.01, 4);
   const renderer = new T.WebGLRenderer({
     alpha: true,
     antialias: true,
@@ -113,11 +117,13 @@ export async function makeStage(
     const l = new T.DirectionalLight(color, intensity);
     l.position.set(x, y, z);
     scene.add(l);
+    return l;
   };
   light(-0.72, 1, 0.35, 0xfff6ec, 2.64);
   light(1, 0.15, 0.4, 0xe4efff, 0.41);
   light(0.52, 1, -1.2, 0xffedde, 0.32);
   light(0, 0.15, 1, 0xffffff, 0.44);
+  const gloss = light(-0.22, 0.45, 0.96, 0xfff8ea, 0);
   const flag = host.querySelector<HTMLElement>("[data-flag]")!;
   const labels = host.querySelectorAll<HTMLElement>("[data-label]");
   const shade = host.querySelector<HTMLElement>("[data-shade]")!;
@@ -142,13 +148,19 @@ export async function makeStage(
     action.time = phase * duration;
     mixer.update(0);
     root.rotation.y = -yaw;
-    const tilt = T.MathUtils.degToRad(3 + pitch * (1 - 0.9 * t));
-    const centre = 0.065 + 0.121 * t + 0.012 * pull;
+    const tilt = T.MathUtils.degToRad(3 - 1.65 * t + pitch * (1 - 0.96 * t));
+    const centre = 0.065 + 0.117 * t + 0.012 * pull;
     const span = Math.max(
-      0.156 + 0.024 * pull + 0.249 * t + 0.00049 * Math.abs(pitch) * (1 - t),
-      ((0.17 + 0.118 * t) * h) / w,
+      0.156 + 0.024 * pull + 0.234 * t + 0.00049 * Math.abs(pitch) * (1 - t),
+      ((0.17 + 0.035 * t) * h) / w,
     );
-    const reach = 0.45 + t * 1.25;
+    const reach = 0.45 + t * 1.85;
+    // Keep room for two columns of leaders, even on a tall phone.
+    const breadth = Math.min(1.63, (0.486 * w * span) / (0.109 * h));
+    const unfold = T.MathUtils.smoothstep(phase, 0.43, 1);
+    reveal(unfold, breadth);
+    scene.environmentIntensity = 0.62 + 0.32 * unfold;
+    gloss.intensity = 0.32 * unfold;
     camera.position.set(
       0,
       centre + reach * Math.sin(tilt),
@@ -168,19 +180,22 @@ export async function makeStage(
     flag.style.width = px(Math.max(52, (h * 0.036) / span));
     flag.style.height = px(Math.max(46, (h * 0.025) / span));
     shade.style.top = px((h * (1 - project(0, 0, 0).y)) / 2);
-    shade.style.width = px((0.142 * h) / span);
+    const unit = h / span;
+    const radius = 0.0545 * breadth * unit;
+    shade.style.width = px(0.142 * unit * T.MathUtils.lerp(1, breadth, unfold));
     shade.style.height = px((0.02 * h) / span);
     labels.forEach((el, i) => {
       const y = layers[i]![0] / 1000;
       el.style.top = px((h * (1 - project(0, y, 0).y)) / 2);
-      el.style.setProperty(
-        "--inset",
-        px(Math.max(5, w / 2 - (0.063 * h) / span - 212)),
-      );
+      const edge =
+        radius *
+        ([0.99, 0.99, 0.83, 0.95, 0.88, 0.95, 0.94, 0.95, 0.96][i] ?? 1);
+      const inset = Math.max(w * 0.016, w / 2 - edge - 199);
+      el.style.setProperty("--inset", px(inset));
+      el.style.width = px(Math.max(0, w / 2 - edge - inset - 3));
       el.style.opacity = String(
         T.MathUtils.smoothstep(phase, 0.84 + i * 0.006, 1),
       );
-      el.style.width = px(Math.min(212, w / 2 - (0.063 * h) / span - 5));
     });
     host.dataset.phase = String(phase);
     host.dataset.orbit = String(yaw);

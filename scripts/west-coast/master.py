@@ -55,15 +55,18 @@ for i,obj in enumerate(objects):
                     b.tag=True
         components.append(group)
     gap=[]
-    if i==8:
-        # Fragments can touch the same food group. Check them against the compressed onion bed too.
-        bed=max(components,key=len)
-        bedfaces=set(f for v in bed for f in v.link_faces)
-        support=BVHTree.FromPolygons([v.co for v in bm.verts],[[v.index for v in f.verts] for f in bedfaces])
+    if i in (6,8):
+        # A flake may rest on another flake instead of the bread.
+        bm.verts.index_update()
+        bm.faces.index_update()
+        surface=BVHTree.FromBMesh(bm)
     if len(components)>1:
         for group in components:
             near=min(tree.find_nearest(v.co)[3] for j,tree in enumerate(trees) if i!=j for v in group)
-            if i==8 and near>.001:near=min(near,min(support.find_nearest(v.co)[3] for v in group))
+            if i in (6,8) and near>.001:
+                own={f.index for v in group for f in v.link_faces}
+                if any(hit[2] not in own for v in group for hit in surface.find_nearest_range(v.co,.001)):
+                    continue
             if near>.001:gap.append([round(near*1000,1),[round(x*1000,1) for x in group[0].co]])
     print('part',i+1,len(data.polygons),len(components),'check',len(gap),sorted(gap,reverse=True)[:3])
     bm.free()
@@ -86,7 +89,6 @@ for i,k in enumerate(shapes):
     for curve in k.animation_data.action.fcurves:
         for point in curve.keyframe_points: point.interpolation='LINEAR'
 for i,ob in enumerate(objects):
-    if i==0: continue
     base=ob.matrix_world.copy()
     inv=poses[0][i].inverted()
     ob.rotation_mode='QUATERNION'
@@ -94,6 +96,7 @@ for i,ob in enumerate(objects):
         mat=pose[i] @ inv @ base
         ob.matrix_world=mat
         ob.keyframe_insert('location',frame=f+1)
+        ob.keyframe_insert('scale',frame=f+1)
         ob.keyframe_insert('rotation_quaternion',frame=f+1)
     for curve in ob.animation_data.action.fcurves:
         for key in curve.keyframe_points: key.interpolation='LINEAR'
@@ -130,4 +133,4 @@ for frame in (1,7,35,1):
     zs=[(o.matrix_world @ Vector(v)).z for o in bpy.context.scene.objects if o.type=='MESH' for v in o.bound_box]
     print('Pose',frame,min(zs),max(zs))
     assert abs(min(zs))<.0002
-    assert abs(max(zs)-{1:.134,7:.158,35:.398}[frame])<.006
+    assert abs(max(zs)-{1:.134,7:.158,35:.391}[frame])<.006

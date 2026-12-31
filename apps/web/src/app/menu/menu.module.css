@@ -489,19 +489,36 @@
 .root[data-expanded="true"] .stage {
   padding-bottom: max(2.1dvh, env(safe-area-inset-bottom));
 }
+.root[data-expanded="true"] .controls {
+  --diameter: clamp(44px, min(12.3vw, 6.7dvh), 60px);
+  width: min(94%, 610px);
+  grid-template-columns: var(--diameter) 1fr var(--diameter);
+}
+.root[data-expanded="true"] .arrow,
+.root[data-expanded="true"] .reveal {
+  height: var(--diameter);
+  border-radius: 100px;
+}
 .root[data-expanded="true"] .switches {
-  gap: 5px;
+  gap: clamp(4px, 2.1vw, 16px);
 }
 .root[data-expanded="true"] .switches button {
   min-width: 44px;
 }
 .root[data-expanded="true"] .reveal {
-  padding-inline: 13px;
-  font-size: 15px;
+  padding-inline: 14px;
+  font: 400 clamp(15px, 4.25vw, 21px)/1 Anton, sans-serif;
+  letter-spacing: .025em;
+}
+.root[data-expanded="true"] {
+  background: radial-gradient(ellipse at center, #faf9f8, #e8e6e6);
 }
 .root[data-expanded="true"] .callout {
-  font-size: clamp(11px, 3.04cqw, 15px);
-  line-height: 1.08;
+  font: 400 clamp(10.5px, min(3.47cqw, 2.88cqh), 19px)/1.14 Anton, sans-serif;
+  color: #080808;
+  letter-spacing: .021em;
+  -webkit-text-stroke: .025em;
+  text-wrap: balance;
 }
 @media (min-width: 900px) {
   .shelfContents {
@@ -532,8 +549,12 @@
 }
 
 .callout > span {
-  max-width: calc(100% - 14px);
+  max-width: min(6.7em, 100% - 12px);
   width: max-content;
+}
+.callout:nth-child(7) > span {
+  max-width: calc(100% - 11px);
+  letter-spacing: 0;
 }
 .compactAr {
   border-radius: 50%;
@@ -542,7 +563,8 @@
   background: #fff;
 }
 .root[data-expanded="true"] .callout::after {
-  flex: 1 0 10px;
+  flex: 1 0 8px;
+  height: clamp(1px, .34cqw, 2px);
 }
 @media (min-width: 900px) {
   .root[data-expanded="false"] .shelfContents {
