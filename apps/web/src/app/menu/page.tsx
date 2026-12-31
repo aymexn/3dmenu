@@ -3,14 +3,27 @@ import { useEffect, useRef, useState } from "react";
 import type { ModelViewerElement } from "@/features/ar/model-viewer";
 import s from "./menu.module.css";
 
-import { burgers as items, type Burger } from "@/data/burgers";
+import { carte as items, sections, filters, type Filter } from "@/data/carte";
 import { useId, useCallback } from "react";
 import dynamic from "next/dynamic";
 const WestCoast = dynamic(() => import("./WestCoast"), { ssr: false });
 const WEST = "west-coast-web";
 
-function Thumbnail({ item }: { item: Burger }) {
+type Item = (typeof items)[number];
+const title = (item: Item) => [item.name, item.size].filter(Boolean).join(" ");
+function Thumbnail({ item }: { item: Item }) {
   const id = useId();
+  const src = "/media/carte/mini/" + item.id + ".webp";
+  if (!item.outline)
+    return (
+      <img
+        alt=""
+        src={src}
+        loading="lazy"
+        decoding="async"
+        className={s.mini}
+      />
+    );
   return (
     <svg
       viewBox={item.category === "Kiddie" ? "44 61 119 119" : "16 27 180 157"}
@@ -22,7 +35,7 @@ function Thumbnail({ item }: { item: Burger }) {
         </clipPath>
       </defs>
       <image
-        href={"/media/" + item.file}
+        href={src}
         width="210"
         height="210"
         clipPath={"url(#" + id + ")"}
@@ -48,10 +61,10 @@ function Arrow({ back = false }: { back?: boolean }) {
     </svg>
   );
 }
-const wrap = (i: number) => (i + items.length) % items.length;
 export default function Menu() {
-  const [index, select] = useState(0),
-    [en, english] = useState(false);
+  const [index, select] = useState(0);
+  const [filter, setFilter] = useState<Filter>("Tout");
+  const list = useRef<HTMLElement>(null);
   const [mode, setMode] = useState<"photo" | "loading" | "ready" | "error">(
     items[0]?.model === WEST ? "loading" : "photo",
   );
@@ -61,7 +74,24 @@ export default function Menu() {
     viewer = useRef<ModelViewerElement>(null);
 
   const current = items[index]!;
-  const { name, file, fr, en: eng, model, category } = current;
+  const { name, file, fr, model, category, size } = current;
+  const family = items.filter((item) => item.category === category);
+  const position = family.indexOf(current);
+  const adjacent = (offset: number) =>
+    items.indexOf(family[(position + offset + family.length) % family.length]!);
+  const isDrink = current.filter === "Boissons";
+  const isPack = current.filter === "Packs";
+  const photoType = current.outline
+    ? "burger"
+    : current.id === "black-gmk-box"
+      ? "poster"
+      : category === "Desserts"
+        ? "dessert"
+        : isDrink
+          ? "drink"
+          : isPack || category === "Black & Marquise"
+            ? "box"
+            : "side";
   const isWest = model === WEST;
   const [expanded, setExpanded] = useState(false);
   const toggle = () => setExpanded((value) => !value);
@@ -82,7 +112,7 @@ export default function Menu() {
       if (event.key === "Escape") setExpanded(false);
       if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
         event.preventDefault();
-        choose(wrap(index + (event.key === "ArrowRight" ? 1 : -1)));
+        choose(adjacent(event.key === "ArrowRight" ? 1 : -1));
       }
     }
     window.addEventListener("keydown", navigate);
@@ -106,7 +136,7 @@ export default function Menu() {
         dy = end.clientY - start.y;
       if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.4) {
         swiped.current = true;
-        choose(wrap(index + (dx < 0 ? 1 : -1)));
+        choose(adjacent(dx < 0 ? 1 : -1));
       }
     },
     onClickCapture: (event: React.MouseEvent) => {
@@ -121,7 +151,6 @@ export default function Menu() {
     },
   };
 
-  const t = (a: string, b: string) => (en ? b : a);
   function choose(i: number) {
     if (i === index && isWest && mode === "ready") {
       dialog.current?.close();
@@ -134,6 +163,8 @@ export default function Menu() {
     dialog.current?.close();
   }
   function open(key: string) {
+    if (key === "menu") setFilter("Tout");
+    if (dialog.current) dialog.current.scrollTop = 0;
     show(key);
     dialog.current?.showModal();
   }
@@ -210,11 +241,7 @@ export default function Menu() {
     }
   }
   return (
-    <main
-      className={s.root}
-      data-expanded={isWest && expanded}
-      lang={en ? "en" : "fr"}
-    >
+    <main className={s.root} data-expanded={isWest && expanded} lang="fr">
       <section className={s.stage}>
         <header>
           <button aria-label="Menu" onClick={() => open("menu")}>
@@ -236,34 +263,30 @@ export default function Menu() {
           <div className={s.logo}>
             BLACK &amp; WHITE<span>BURGER</span>
           </div>
-          <button
-            onClick={() => english(!en)}
-            aria-label={t("Switch to English", "Passer en français")}
-          >
-            {en ? "EN" : "FR"}{" "}
-            <svg width="15" height="10">
-              <path
-                d="M1 1L7.5 8 14 1"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                fill="none"
-              />
-            </svg>
-          </button>
+          <span className={s.language} lang="fr" aria-label="Français">
+            FR
+          </span>
         </header>
         <div className={s.product} {...(mode === "ready" ? {} : swipe)}>
           {mode !== "ready" && (
             <div
               key={file}
               className={s.photo}
+              data-photo={photoType}
               style={{
                 backgroundImage: "url(/media/" + file + ")",
                 top:
-                  category === "Kiddie"
-                    ? "41%"
-                    : category === "Smash"
-                      ? "44%"
-                      : "49%",
+                  photoType === "burger"
+                    ? category === "Kiddie"
+                      ? "41%"
+                      : category === "Smash"
+                        ? "44%"
+                        : "49%"
+                    : photoType === "drink" || photoType === "poster"
+                      ? "50%"
+                      : photoType === "box"
+                        ? "46%"
+                        : "44%",
               }}
               role="img"
               aria-label={name}
@@ -300,7 +323,7 @@ export default function Menu() {
                 <WestCoast
                   url="/models/west-coast-mobile.glb?v=6.0-47308d0c"
                   expanded={expanded}
-                  en={en}
+                  en={false}
                   onToggle={toggle}
                   onLoad={loaded}
                   onFailure={failure}
@@ -331,8 +354,10 @@ export default function Menu() {
         <div className={s.controls}>
           <button
             className={s.arrow}
-            aria-label={t("Burger précédent", "Previous burger")}
-            onClick={() => choose(wrap(index - 1))}
+            aria-label={
+              current.outline ? "Burger précédent" : "Produit précédent"
+            }
+            onClick={() => choose(adjacent(-1))}
           >
             <Arrow back />
           </button>
@@ -342,8 +367,8 @@ export default function Menu() {
                 <button
                   className={s.compactAr}
                   onClick={place}
-                  aria-label={t("Voir sur ma table", "View on my table")}
-                  title={t("Voir sur ma table", "View on my table")}
+                  aria-label="Voir sur ma table"
+                  title="Voir sur ma table"
                 >
                   <svg
                     width="23"
@@ -364,9 +389,7 @@ export default function Menu() {
                 aria-expanded={expanded}
                 className={s.reveal}
               >
-                {expanded
-                  ? t("Refermer", "Close")
-                  : t("Voir les ingrédients", "View ingredients")}
+                {expanded ? "Refermer" : "Voir les ingrédients"}
               </button>
               <button
                 onTouchEnd={(event) => {
@@ -444,16 +467,30 @@ export default function Menu() {
                   Photo
                 </>
               ) : (
-                t("Réessayer en 3D", "Retry 3D")
+                "Réessayer en 3D"
               )}
             </button>
           ) : (
-            <span className={s.family}>{category}</span>
+            <button className={s.browse} onClick={() => open("menu")}>
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeLinecap="round"
+                strokeWidth="2.4"
+                aria-hidden="true"
+              >
+                <path d="M9 5h12M9 12h12M9 19h12M3 5h.3M3 12h.3M3 19h.3" />
+              </svg>
+              Voir la carte
+            </button>
           )}
           <button
             className={s.arrow}
-            aria-label={t("Burger suivant", "Next burger")}
-            onClick={() => choose(wrap(index + 1))}
+            aria-label={current.outline ? "Burger suivant" : "Produit suivant"}
+            onClick={() => choose(adjacent(1))}
           >
             <Arrow />
           </button>
@@ -467,24 +504,41 @@ export default function Menu() {
                 aria-live="polite"
                 style={{
                   fontSize:
-                    "min(" + Math.min(14, 142 / name.length) + "cqw, 6.6dvh)",
+                    size && name.length > 17
+                      ? "min(9cqw,2.65dvh)"
+                      : size
+                        ? "min(10cqw,4.4dvh)"
+                        : "min(" +
+                          Math.min(
+                            14,
+                            (name.length > 17 ? 265 : 142) / name.length,
+                          ) +
+                          "cqw, " +
+                          (name.length > 17 ? "3.35" : "6.6") +
+                          "dvh)",
                 }}
               >
                 {name}
+                {size && <small className={s.size}>{size}</small>}
               </h1>
               <button aria-label="Info" onClick={() => open("info")}>
                 <span>i</span>
               </button>
             </div>
             <div className={s.gallery} {...swipe}>
-              <div className={s.cards}>
-                {[-1, 0, 1].map((offset) => {
-                  const i = wrap(index + offset);
+              <div className={s.cards} data-pair={family.length === 2}>
+                {(family.length === 2
+                  ? [-position, 1 - position]
+                  : [-1, 0, 1]
+                ).map((offset) => {
+                  const i = adjacent(offset);
                   const item = items[i]!;
                   return (
                     <button
                       key={offset}
-                      aria-label={item.name}
+                      aria-label={title(item)}
+                      data-studio={!item.outline}
+                      data-drink={isDrink}
                       aria-pressed={i === index}
                       onClick={() => choose(i)}
                     >
@@ -494,16 +548,16 @@ export default function Menu() {
                 })}
               </div>
               <div className={s.position}>
-                <span>{String(index + 1).padStart(2, "0")}</span>
+                <span>{String(position + 1).padStart(2, "0")}</span>
                 <div>
                   <i
                     style={{
-                      transform: "translateX(" + index * 100 + "%)",
-                      width: 100 / items.length + "%",
+                      transform: "translateX(" + position * 100 + "%)",
+                      width: 100 / family.length + "%",
                     }}
                   />
                 </div>
-                <span>{items.length}</span>
+                <span>{String(family.length).padStart(2, "0")}</span>
               </div>
             </div>
             {model ? (
@@ -525,32 +579,17 @@ export default function Menu() {
                 </svg>
                 {pending
                   ? mode === "loading"
-                    ? t("Chargement…", "Loading…")
-                    : t("Lancer la RA", "Start AR")
-                  : t("Voir sur ma table", "View on my table")}
+                    ? "Chargement…"
+                    : "Lancer la RA"
+                  : "Voir sur ma table"}
               </button>
             ) : (
-              <button className={s.action} onClick={() => open("menu")}>
-                <svg
-                  width="21"
-                  height="21"
-                  viewBox="0 0 21 21"
-                  aria-hidden="true"
-                >
-                  {[0, 12].map((x) =>
-                    [0, 12].map((y) => (
-                      <rect
-                        key={x + y * 30}
-                        x={x}
-                        y={y}
-                        width="9"
-                        height="9"
-                        rx="2"
-                      />
-                    )),
-                  )}
-                </svg>
-                {t("Tous les burgers", "All burgers")}
+              <button className={s.action} onClick={() => open("info")}>
+                {isPack
+                  ? "Voir le contenu"
+                  : isDrink || ["Sides", "Dips", "Desserts"].includes(category)
+                    ? "Voir les détails"
+                    : "Voir les ingrédients"}
               </button>
             )}
           </section>
@@ -558,6 +597,11 @@ export default function Menu() {
       </div>
       <dialog
         ref={dialog}
+        aria-labelledby="titre-dialogue"
+        onClose={(event) => {
+          // A queued close event can arrive after a new panel was opened.
+          if (!event.currentTarget.open) show("");
+        }}
         onClick={(e) => {
           if (e.target === dialog.current) dialog.current.close();
         }}
@@ -565,56 +609,119 @@ export default function Menu() {
         <button
           className={s.close}
           onClick={() => dialog.current?.close()}
-          aria-label={t("Fermer", "Close")}
+          aria-label="Fermer"
         >
           ×
         </button>
-        <h2>{panel === "menu" ? "Menu" : name}</h2>
+        <h2 id="titre-dialogue">
+          {panel === "menu"
+            ? "Menu"
+            : panel === "ar"
+              ? "Voir sur ma table"
+              : name}
+        </h2>
         {panel === "menu" ? (
-          <nav>
-            {(["Signatures", "Smash", "Kiddie"] as const).map((group) => (
-              <section key={group}>
-                <h3>{group}</h3>
-                <div>
-                  {items.map(
-                    (item, i) =>
-                      item.category === group && (
-                        <button
-                          key={item.file}
-                          aria-pressed={i === index}
-                          onClick={() => choose(i)}
-                        >
-                          <Thumbnail item={item} />
-                          {item.name}
-                        </button>
-                      ),
-                  )}
-                </div>
-              </section>
-            ))}
-          </nav>
+          <>
+            <div className={s.filters} role="group" aria-label="Catégories">
+              {filters.map((label) => (
+                <button
+                  key={label}
+                  aria-pressed={filter === label}
+                  onClick={(event) => {
+                    setFilter(label);
+                    list.current?.scrollTo(0, 0);
+                    event.currentTarget.scrollIntoView({
+                      block: "nearest",
+                      inline: "center",
+                    });
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <nav ref={list} aria-label="Carte">
+              {sections
+                .filter(
+                  (section) => filter === "Tout" || section.filter === filter,
+                )
+                .map(({ title: group }) => (
+                  <section key={group}>
+                    <h3>{group}</h3>
+                    <div>
+                      {items.map(
+                        (item, i) =>
+                          item.category === group && (
+                            <button
+                              key={item.id}
+                              aria-label={title(item)}
+                              aria-pressed={i === index}
+                              onClick={() => choose(i)}
+                            >
+                              <span className={s.shot}>
+                                <Thumbnail item={item} />
+                                {item.model && (
+                                  <span className={s.badge}>
+                                    <svg
+                                      viewBox="0 0 24 24"
+                                      width="13"
+                                      height="13"
+                                      stroke="currentColor"
+                                      strokeWidth="2"
+                                      fill="none"
+                                      aria-hidden="true"
+                                    >
+                                      <path d="M12 1 22 6.5V17L12 23 2 17V6.5ZM2 6.5l10 6 10-6M12 12.5V23" />
+                                    </svg>
+                                    3D
+                                  </span>
+                                )}
+                              </span>
+                              <span className={s.caption}>
+                                {item.name}
+                                {item.size && <small>{item.size}</small>}
+                              </span>
+                            </button>
+                          ),
+                      )}
+                    </div>
+                  </section>
+                ))}
+            </nav>
+          </>
         ) : panel === "info" ? (
           <>
-            <p>{en ? eng : fr}</p>
+            <img className={s.detail} src={"/media/" + file} alt="" />
+            {size && <strong>{size}</strong>}
+            <p>{fr}</p>
+            {current.availability && <p>{current.availability}</p>}
+            {current.outline && (
+              <p className={s.note}>
+                Pain brioché bicolore, classique et au charbon végétal. La
+                disposition des deux moitiés peut varier.
+              </p>
+            )}
+            <a
+              className={s.source}
+              href="https://bnwburger.com/la-carte/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Carte officielle et allergènes ↗
+            </a>
             {model && (
               <p>
-                {t(
-                  model === WEST
-                    ? "Touchez le drapeau pour découvrir les ingrédients. Diamètre du pain estimé à 11 cm."
-                    : "Aperçu 3D estimé à partir d’une photo. Diamètre indicatif de 12 cm.",
-                  model === WEST
-                    ? "Tap the flag to see the ingredients. Estimated bun diameter of 11 cm."
-                    : "3D preview estimated from one photo. Approximate diameter of 12 cm.",
-                )}
+                {model === WEST
+                  ? "Touchez le drapeau pour découvrir les ingrédients. Diamètre du pain estimé à 11 cm."
+                  : "Aperçu 3D estimé à partir d’une photo. Diamètre indicatif de 12 cm."}
               </p>
             )}
           </>
         ) : (
           <p>
-            {t(
-              "Pour voir ce burger sur votre table, ouvrez ce menu en HTTPS sur un téléphone compatible avec la réalité augmentée. Vous pouvez déjà faire tourner le burger ici.",
-              "Open this menu over HTTPS on an AR-compatible phone to place the burger on your table. You can already rotate it here.",
-            )}
+            Pour voir ce burger sur votre table, ouvrez ce menu en HTTPS sur un
+            téléphone compatible avec la réalité augmentée. Vous pouvez déjà
+            faire tourner le burger ici.
           </p>
         )}
       </dialog>

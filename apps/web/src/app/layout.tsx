@@ -20,11 +20,11 @@ const instrumentSerif = Instrument_Serif({
 
 export const metadata: Metadata = {
   title: {
-    default: `${BRAND.fullTitle} — Web AR Menu`,
+    default: `${BRAND.fullTitle} — Carte interactive`,
     template: `%s | ${BRAND.fullTitle}`,
   },
   description:
-    'Zero-install tabletop Augmented Reality experience for Black & White Burger, Mons, Belgium.',
+    'Découvrez la carte Black & White Burger, les compositions et les burgers en 3D.',
   robots: {
     index: true,
     follow: true,
@@ -44,7 +44,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${instrumentSerif.variable}`}>
+    <html lang="fr" className={`${inter.variable} ${instrumentSerif.variable}`}>
       <body className="min-h-dvh bg-[#050507] font-sans text-[#FAF9F6] antialiased selection:bg-[#F5B942]/40 selection:text-white">
         <div className="page-grain" aria-hidden="true" />
         {children}
