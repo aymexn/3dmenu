@@ -104,7 +104,10 @@ export const sections: {
     title: "Sides",
     filter: "Sides",
     products: [
-      product("frites", "Frites", "Pommes de terre frites."),
+      {
+        ...product("frites", "Frites", "Portion moyenne de frites.", "M"),
+        model: "frites-m",
+      },
       product("tenders", "Tenders", "Aiguillettes de poulet panées."),
       product("mozza-sticks", "Mozza Sticks", "Bâtonnets de mozzarella panés."),
       product("patates-douces", "Patates douces", "Frites de patate douce."),

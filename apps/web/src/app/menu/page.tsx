@@ -61,7 +61,71 @@ function Arrow({ back = false }: { back?: boolean }) {
     </svg>
   );
 }
+const storageKey = "bw-mons-panier-v1";
+const choices = items.flatMap((item) =>
+  (item.size === "33 ou 50 cl" ? ["33 cl", "50 cl"] : [item.size]).map(
+    (size) => ({
+      item,
+      key: item.id + ":" + (size ?? ""),
+      label: title({ ...item, size }),
+    }),
+  ),
+);
+type Counts = Record<string, number>;
+function Bag() {
+  return (
+    <svg
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M4.5 7.5h15L21 21H3zM8.5 10V6a3.5 3.5 0 0 1 7 0v4" />
+    </svg>
+  );
+}
 export default function Menu() {
+  const [cart, setCart] = useState<Counts>({});
+  const [temporary, setTemporary] = useState(false);
+  useEffect(() => {
+    try {
+      const data = JSON.parse(localStorage.getItem(storageKey) ?? "{}");
+      const valid: Counts = {};
+      for (const { key } of choices)
+        if (Number.isInteger(data?.[key]) && data[key] > 0 && data[key] <= 99)
+          valid[key] = data[key];
+      setCart(valid);
+    } catch {
+      setTemporary(true);
+    }
+  }, []);
+  const lines = choices.filter(({ key }) => cart[key]);
+  const count = lines.reduce((n, { key }) => n + cart[key]!, 0);
+  function save(next: Counts) {
+    setCart(next);
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(next));
+      setTemporary(false);
+    } catch {
+      setTemporary(true);
+    }
+  }
+  function change(key: string, delta: number) {
+    const next = { ...cart };
+    const qty = (next[key] ?? 0) + delta;
+    if (qty <= 0) delete next[key];
+    else next[key] = Math.min(99, qty);
+    save(next);
+  }
+  function add(key: string) {
+    change(key, 1);
+    open("cart");
+  }
+
   const [index, select] = useState(0);
   const [filter, setFilter] = useState<Filter>("Tout");
   const list = useRef<HTMLElement>(null);
@@ -75,6 +139,8 @@ export default function Menu() {
 
   const current = items[index]!;
   const { name, file, fr, model, category, size } = current;
+  const receipt = panel === "receipt";
+  const options = choices.filter((c) => c.item === current);
   const family = items.filter((item) => item.category === category);
   const position = family.indexOf(current);
   const adjacent = (offset: number) =>
@@ -151,6 +217,18 @@ export default function Menu() {
     },
   };
 
+  useEffect(() => {
+    const target = new URLSearchParams(window.location.search).get("produit");
+    const i = items.findIndex((item) => item.id === target);
+    if (i >= 0) {
+      select(i);
+      setMode(
+        [WEST, "frites-m"].includes(items[i]?.model ?? "")
+          ? "loading"
+          : "photo",
+      );
+    }
+  }, []);
   function choose(i: number) {
     if (i === index && isWest && mode === "ready") {
       dialog.current?.close();
@@ -158,7 +236,11 @@ export default function Menu() {
     }
     select(i);
     setExpanded(false);
-    setMode(items[i]?.model === WEST ? "loading" : "photo");
+    setMode(
+      items[i]?.model === WEST || items[i]?.model === "frites-m"
+        ? "loading"
+        : "photo",
+    );
     request(false);
     dialog.current?.close();
   }
@@ -263,9 +345,19 @@ export default function Menu() {
           <div className={s.logo}>
             BLACK &amp; WHITE<span>BURGER</span>
           </div>
-          <span className={s.language} lang="fr" aria-label="Français">
+          <span className={s.frBadge} lang="fr">
             FR
           </span>
+          <button
+            className={s.bag}
+            onClick={() => open("cart")}
+            aria-label={
+              "Mon panier, " + count + " article" + (count <= 1 ? "" : "s")
+            }
+          >
+            <Bag />
+            {count > 0 && <span>{count}</span>}
+          </button>
         </header>
         <div className={s.product} {...(mode === "ready" ? {} : swipe)}>
           {mode !== "ready" && (
@@ -342,7 +434,9 @@ export default function Menu() {
               ar-modes="webxr scene-viewer quick-look"
               ar-scale="fixed"
               shadow-intensity="1"
-              camera-orbit="0deg 84deg auto"
+              camera-orbit={
+                model === "frites-m" ? "14deg 67deg 91%" : "0deg 84deg auto"
+              }
               touch-action="pan-y"
               interaction-prompt="none"
               style={{ visibility: mode === "ready" ? "visible" : "hidden" }}
@@ -560,42 +654,56 @@ export default function Menu() {
                 <span>{String(family.length).padStart(2, "0")}</span>
               </div>
             </div>
-            {model ? (
+            <div className={s.actions}>
               <button
                 className={s.action}
-                onClick={place}
-                disabled={mode === "loading"}
+                onClick={() =>
+                  current.availability
+                    ? open("info")
+                    : options.length > 1
+                      ? open("sizes")
+                      : add(options[0]!.key)
+                }
               >
-                <svg
-                  width="29"
-                  height="31"
-                  viewBox="0 0 30 32"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinejoin="round"
+                {!current.availability && <Bag />}
+                {current.availability ? "Disponibilité" : "Ajouter au panier"}
+              </button>
+              {model && (
+                <button
+                  aria-label="Voir sur ma table"
+                  title="Voir sur ma table"
+                  className={s.tableButton}
+                  onClick={place}
+                  disabled={mode === "loading"}
                 >
-                  <path d="M15 2 28 9V23L15 30 2 23V9ZM2 9l13 7 13-7M15 16v14" />
-                </svg>
-                {pending
-                  ? mode === "loading"
-                    ? "Chargement…"
-                    : "Lancer la RA"
-                  : "Voir sur ma table"}
-              </button>
-            ) : (
-              <button className={s.action} onClick={() => open("info")}>
-                {isPack
-                  ? "Voir le contenu"
-                  : isDrink || ["Sides", "Dips", "Desserts"].includes(category)
-                    ? "Voir les détails"
-                    : "Voir les ingrédients"}
-              </button>
-            )}
+                  <svg
+                    width="29"
+                    height="31"
+                    viewBox="0 0 30 32"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M15 2 28 9V23L15 30 2 23V9ZM2 9l13 7 13-7M15 16v14" />
+                  </svg>
+                  <span>
+                    {pending
+                      ? mode === "loading"
+                        ? "…"
+                        : "Lancer la RA"
+                      : "Voir sur ma table"}
+                  </span>
+                </button>
+              )}
+            </div>
           </section>
         </div>
       </div>
       <dialog
+        data-basket={
+          panel === "cart" || receipt || panel === "clear" || panel === "sizes"
+        }
         ref={dialog}
         aria-labelledby="titre-dialogue"
         onClose={(event) => {
@@ -614,13 +722,128 @@ export default function Menu() {
           ×
         </button>
         <h2 id="titre-dialogue">
-          {panel === "menu"
-            ? "Menu"
-            : panel === "ar"
-              ? "Voir sur ma table"
-              : name}
+          {receipt
+            ? "À présenter en caisse"
+            : panel === "cart"
+              ? "Mon panier"
+              : panel === "clear"
+                ? "Vider le panier ?"
+                : panel === "sizes"
+                  ? name
+                  : panel === "menu"
+                    ? "Menu"
+                    : panel === "ar"
+                      ? "Voir sur ma table"
+                      : name}
         </h2>
-        {panel === "menu" ? (
+        {panel === "sizes" ? (
+          <div className={s.basket}>
+            <p>Choisissez le format à ajouter.</p>
+            {options.map((o) => (
+              <button
+                key={o.key}
+                className={s.primary}
+                onClick={() => add(o.key)}
+              >
+                Ajouter · {o.label.slice(name.length + 1)}
+              </button>
+            ))}
+          </div>
+        ) : panel === "clear" ? (
+          <div className={s.basket}>
+            <button className={s.primary} onClick={() => open("cart")}>
+              Garder mes articles
+            </button>
+            <button
+              onClick={() => {
+                save({});
+                open("cart");
+              }}
+            >
+              Confirmer la suppression
+            </button>
+          </div>
+        ) : panel === "cart" || receipt ? (
+          <div className={s.basket}>
+            <p role="status">
+              {!count
+                ? "Votre panier est vide."
+                : count +
+                  " article" +
+                  (count > 1 ? "s" : "") +
+                  (receipt
+                    ? " · Commande à confirmer et à régler en caisse."
+                    : " · Aucun achat en ligne.")}
+            </p>
+            {temporary && (
+              <p>Stockage indisponible. Gardez cette page ouverte.</p>
+            )}
+            <div className={s.lines}>
+              {lines.map(({ item, key, label }) => (
+                <div className={s.line} key={key}>
+                  {receipt ? (
+                    <strong>{cart[key]} ×</strong>
+                  ) : (
+                    <div className={s.thumb}>
+                      <Thumbnail item={item} />
+                    </div>
+                  )}
+                  <div>
+                    {label}
+                    {item.id === "milkshake" && (
+                      <small>Garniture et coulis à préciser</small>
+                    )}
+                    {["box-black-girly", "box-black-baddie"].includes(
+                      item.id,
+                    ) && <small>Boisson 33 cl à préciser</small>}
+                    {!receipt && (
+                      <div className={s.quantity}>
+                        <button
+                          aria-label={"Retirer un article · " + label}
+                          onClick={() => change(key, -1)}
+                        >
+                          −
+                        </button>
+                        <span>{cart[key]}</span>
+                        <button
+                          disabled={cart[key] === 99}
+                          aria-label={"Ajouter un article · " + label}
+                          onClick={() => change(key, 1)}
+                        >
+                          +
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+            {receipt ? (
+              <button className={s.primary} onClick={() => open("cart")}>
+                Modifier le panier
+              </button>
+            ) : (
+              <>
+                {!!count && (
+                  <button className={s.primary} onClick={() => open("receipt")}>
+                    Présenter en caisse
+                  </button>
+                )}
+                <button
+                  className={count ? s.more : s.primary}
+                  onClick={() => open("menu")}
+                >
+                  Continuer ma sélection
+                </button>
+                {!!count && (
+                  <button className={s.clear} onClick={() => open("clear")}>
+                    Vider le panier
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        ) : panel === "menu" ? (
           <>
             <div className={s.filters} role="group" aria-label="Catégories">
               {filters.map((label) => (
@@ -713,15 +936,17 @@ export default function Menu() {
               <p>
                 {model === WEST
                   ? "Touchez le drapeau pour découvrir les ingrédients. Diamètre du pain estimé à 11 cm."
-                  : "Aperçu 3D estimé à partir d’une photo. Diamètre indicatif de 12 cm."}
+                  : model === "frites-m"
+                    ? "Boîte reconstituée à partir de photos. Largeur estimée à 10,4 cm. Portion indicative."
+                    : "Aperçu 3D estimé à partir d’une photo. Diamètre indicatif de 12 cm."}
               </p>
             )}
           </>
         ) : (
           <p>
-            Pour voir ce burger sur votre table, ouvrez ce menu en HTTPS sur un
+            Pour voir ce produit sur votre table, ouvrez ce menu en HTTPS sur un
             téléphone compatible avec la réalité augmentée. Vous pouvez déjà
-            faire tourner le burger ici.
+            faire tourner le produit ici.
           </p>
         )}
       </dialog>
