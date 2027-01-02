@@ -4,45 +4,22 @@ import type { ModelViewerElement } from "@/features/ar/model-viewer";
 import s from "./menu.module.css";
 
 import { carte as items, sections, filters, type Filter } from "@/data/carte";
-import { useId, useCallback } from "react";
+import { useCallback } from "react";
+import {
+  canCompose,
+  choices,
+  money,
+  cartLines,
+  title,
+  type Counts,
+  type Line,
+} from "./order";
+import { Composer } from "./Composer";
+import { Thumbnail } from "./Thumbnail";
 import dynamic from "next/dynamic";
 const WestCoast = dynamic(() => import("./WestCoast"), { ssr: false });
 const WEST = "west-coast-web";
 
-type Item = (typeof items)[number];
-const title = (item: Item) => [item.name, item.size].filter(Boolean).join(" ");
-function Thumbnail({ item }: { item: Item }) {
-  const id = useId();
-  const src = "/media/carte/mini/" + item.id + ".webp";
-  if (!item.outline)
-    return (
-      <img
-        alt=""
-        src={src}
-        loading="lazy"
-        decoding="async"
-        className={s.mini}
-      />
-    );
-  return (
-    <svg
-      viewBox={item.category === "Kiddie" ? "44 61 119 119" : "16 27 180 157"}
-      aria-hidden="true"
-    >
-      <defs>
-        <clipPath id={id}>
-          <path d={item.outline} />
-        </clipPath>
-      </defs>
-      <image
-        href={src}
-        width="210"
-        height="210"
-        clipPath={"url(#" + id + ")"}
-      />
-    </svg>
-  );
-}
 function Arrow({ back = false }: { back?: boolean }) {
   return (
     <svg
@@ -62,16 +39,6 @@ function Arrow({ back = false }: { back?: boolean }) {
   );
 }
 const storageKey = "bw-mons-panier-v1";
-const choices = items.flatMap((item) =>
-  (item.size === "33 ou 50 cl" ? ["33 cl", "50 cl"] : [item.size]).map(
-    (size) => ({
-      item,
-      key: item.id + ":" + (size ?? ""),
-      label: title({ ...item, size }),
-    }),
-  ),
-);
-type Counts = Record<string, number>;
 function Bag() {
   return (
     <svg
@@ -94,17 +61,26 @@ export default function Menu() {
   useEffect(() => {
     try {
       const data = JSON.parse(localStorage.getItem(storageKey) ?? "{}");
-      const valid: Counts = {};
-      for (const { key } of choices)
-        if (Number.isInteger(data?.[key]) && data[key] > 0 && data[key] <= 99)
-          valid[key] = data[key];
-      setCart(valid);
+      setCart(Object.fromEntries(cartLines(data).map((l) => [l.key, l.qty])));
     } catch {
       setTemporary(true);
     }
   }, []);
-  const lines = choices.filter(({ key }) => cart[key]);
-  const count = lines.reduce((n, { key }) => n + cart[key]!, 0);
+  const [editing, setEditing] = useState<Line>();
+  const lines = cartLines(cart);
+  const count = lines.reduce((n, l) => n + l.qty, 0);
+  const total = lines.reduce((n, l) => n + l.cents * l.qty, 0);
+  function compose(line?: Line) {
+    setEditing(line);
+    open("compose");
+  }
+  function saveMeal(key: string, qty: number) {
+    const next = { ...cart };
+    if (editing) delete next[editing.key];
+    next[key] = (next[key] ?? 0) + qty;
+    save(next);
+    open("cart");
+  }
   function save(next: Counts) {
     setCart(next);
     try {
@@ -427,15 +403,24 @@ export default function Menu() {
             <model-viewer
               key={"model-" + file}
               ref={viewer}
-              src={"/models/" + model + ".glb"}
+              src={
+                "/models/" +
+                model +
+                ".glb" +
+                (model === "frites-m" ? "?v=2" : "")
+              }
               alt={name}
               camera-controls
               ar
               ar-modes="webxr scene-viewer quick-look"
               ar-scale="fixed"
               shadow-intensity="1"
+              exposure={model === "frites-m" ? "1.11" : undefined}
+              environment-image={
+                model === "frites-m" ? "/media/frites-studio.hdr" : undefined
+              }
               camera-orbit={
-                model === "frites-m" ? "14deg 67deg 91%" : "0deg 84deg auto"
+                model === "frites-m" ? "-12deg 62deg 94%" : "0deg 84deg auto"
               }
               touch-action="pan-y"
               interaction-prompt="none"
@@ -658,15 +643,21 @@ export default function Menu() {
               <button
                 className={s.action}
                 onClick={() =>
-                  current.availability
-                    ? open("info")
-                    : options.length > 1
-                      ? open("sizes")
-                      : add(options[0]!.key)
+                  canCompose(current)
+                    ? compose()
+                    : current.availability
+                      ? open("info")
+                      : options.length > 1
+                        ? open("sizes")
+                        : add(options[0]!.key)
                 }
               >
-                {!current.availability && <Bag />}
-                {current.availability ? "Disponibilité" : "Ajouter au panier"}
+                {!current.availability && !canCompose(current) && <Bag />}
+                {canCompose(current)
+                  ? "Composer mon menu"
+                  : current.availability
+                    ? "Disponibilité"
+                    : "Ajouter au panier"}
               </button>
               {model && (
                 <button
@@ -701,6 +692,8 @@ export default function Menu() {
         </div>
       </div>
       <dialog
+        data-composer={panel === "compose"}
+        data-receipt={receipt}
         data-basket={
           panel === "cart" || receipt || panel === "clear" || panel === "sizes"
         }
@@ -722,21 +715,30 @@ export default function Menu() {
           ×
         </button>
         <h2 id="titre-dialogue">
-          {receipt
-            ? "À présenter en caisse"
-            : panel === "cart"
-              ? "Mon panier"
-              : panel === "clear"
-                ? "Vider le panier ?"
-                : panel === "sizes"
-                  ? name
-                  : panel === "menu"
-                    ? "Menu"
-                    : panel === "ar"
-                      ? "Voir sur ma table"
-                      : name}
+          {panel === "compose"
+            ? "Composer mon menu"
+            : receipt
+              ? "À présenter en caisse"
+              : panel === "cart"
+                ? "Mon panier"
+                : panel === "clear"
+                  ? "Vider le panier ?"
+                  : panel === "sizes"
+                    ? name
+                    : panel === "menu"
+                      ? "Menu"
+                      : panel === "ar"
+                        ? "Voir sur ma table"
+                        : name}
         </h2>
-        {panel === "sizes" ? (
+        {panel === "compose" ? (
+          <Composer
+            base={editing?.recipe.base ?? options[0]!}
+            editing={editing}
+            cart={cart}
+            onSave={saveMeal}
+          />
+        ) : panel === "sizes" ? (
           <div className={s.basket}>
             <p>Choisissez le format à ajouter.</p>
             {options.map((o) => (
@@ -745,7 +747,7 @@ export default function Menu() {
                 className={s.primary}
                 onClick={() => add(o.key)}
               >
-                Ajouter · {o.label.slice(name.length + 1)}
+                Ajouter · {o.label.slice(name.length + 1)} · {money(o.cents)}
               </button>
             ))}
           </div>
@@ -764,7 +766,7 @@ export default function Menu() {
             </button>
           </div>
         ) : panel === "cart" || receipt ? (
-          <div className={s.basket}>
+          <div className={s.basket} data-lines={count > 0}>
             <p role="status">
               {!count
                 ? "Votre panier est vide."
@@ -773,51 +775,91 @@ export default function Menu() {
                   (count > 1 ? "s" : "") +
                   (receipt
                     ? " · Commande à confirmer et à régler en caisse."
-                    : " · Aucun achat en ligne.")}
+                    : " · Prix à confirmer en caisse.")}
             </p>
             {temporary && (
               <p>Stockage indisponible. Gardez cette page ouverte.</p>
             )}
-            <div className={s.lines}>
-              {lines.map(({ item, key, label }) => (
-                <div className={s.line} key={key}>
-                  {receipt ? (
-                    <strong>{cart[key]} ×</strong>
-                  ) : (
+            <div
+              className={s.lines}
+              key={panel}
+              role="region"
+              aria-label="Articles sélectionnés"
+              tabIndex={0}
+            >
+              {lines.map((line) => {
+                const { item, key, label, parts, qty, cents } = line;
+                return (
+                  <div className={s.line} key={key}>
                     <div className={s.thumb}>
                       <Thumbnail item={item} />
                     </div>
-                  )}
-                  <div>
-                    {label}
-                    {item.id === "milkshake" && (
-                      <small>Garniture et coulis à préciser</small>
-                    )}
-                    {["box-black-girly", "box-black-baddie"].includes(
-                      item.id,
-                    ) && <small>Boisson 33 cl à préciser</small>}
-                    {!receipt && (
-                      <div className={s.quantity}>
-                        <button
-                          aria-label={"Retirer un article · " + label}
-                          onClick={() => change(key, -1)}
-                        >
-                          −
-                        </button>
-                        <span>{cart[key]}</span>
-                        <button
-                          disabled={cart[key] === 99}
-                          aria-label={"Ajouter un article · " + label}
-                          onClick={() => change(key, 1)}
-                        >
-                          +
-                        </button>
+                    <div className={s.lineText}>
+                      <div className={s.lineName}>
+                        {receipt && <strong>{qty} ×</strong>}
+                        <span>{label}</span>
                       </div>
-                    )}
+                      {parts.length > 0 && (
+                        <div className={s.details}>
+                          {parts.map((part) => (
+                            <div key={part.key}>
+                              <Thumbnail item={part.item} />
+                              <span>
+                                {part.label.replace(/^Dips /, "Dip ")}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      {item.id === "milkshake" && (
+                        <small>Garniture et coulis à préciser</small>
+                      )}
+                      {["box-black-girly", "box-black-baddie"].includes(
+                        item.id,
+                      ) && <small>Boisson 33 cl à préciser</small>}
+                      {!receipt && (
+                        <>
+                          <small>{money(qty * cents)}</small>
+                          <div className={s.rowEdit}>
+                            <div className={s.quantity}>
+                              <button
+                                aria-label={"Retirer un article · " + label}
+                                onClick={() => change(key, -1)}
+                              >
+                                −
+                              </button>
+                              <span>{qty}</span>
+                              <button
+                                disabled={qty === 99}
+                                aria-label={"Ajouter un article · " + label}
+                                onClick={() => change(key, 1)}
+                              >
+                                +
+                              </button>
+                            </div>
+                            {canCompose(item) && (
+                              <button
+                                className={s.edit}
+                                aria-label={"Modifier · " + label}
+                                onClick={() => compose(line)}
+                              >
+                                Modifier
+                              </button>
+                            )}
+                          </div>
+                        </>
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
+            {count > 0 && (
+              <div className={s.estimate}>
+                <span>Total indicatif</span>
+                <strong>{money(total)}</strong>
+              </div>
+            )}
             {receipt ? (
               <button className={s.primary} onClick={() => open("cart")}>
                 Modifier le panier

@@ -6,8 +6,12 @@
 
 - Carte française, panier enregistré dans le navigateur, quantités, suppression et récapitulatif lisible en caisse. Les choix restent sur le même appareil et la même adresse jusqu’à suppression ou effacement des données.
 - Tester West Coast, deux portions de Frites M et une boisson. Recharger la page, ouvrir le panier, corriger une quantité et appuyer sur « Présenter en caisse ». Vérifier que le caissier peut relire les tailles. Vider le panier après passage en caisse.
-- Frites M en 3D à /?produit=frites. La boîte mesure environ 104 × 72 mm au sol. Sa taille, les 38 frites modélisées et leur position sont indicatives. Les cinq photos du restaurant ont servi de référence. Les faces imprimées sont issues des photos 1000101599 et 1000101601. Aucun modèle acheté.
-- Pour régénérer le modèle, utiliser Blender 4.5 depuis la racine du dépôt avec `blender -b --factory-startup -P scripts/frites.py -- <dossier-des-photos>`. Le générateur écrit le GLB dans apps/web/public/models et le fichier Blender deux niveaux au-dessus du dossier fourni.
+- Frites M en 3D à /?produit=frites. La boîte mesure environ 104 × 72 mm au sol. Sa taille, les 40 frites modélisées et leur position sont indicatives. Les cinq photos du restaurant ont servi de référence. Les faces imprimées sont issues des photos 1000101599 et 1000101601. Le matériau des frites utilise des détails de la photo 1000101597. Aucun modèle acheté.
+- Pour régénérer le modèle, utiliser Blender 4.5 depuis la racine du dépôt avec `blender -b --factory-startup -P scripts/frites.py -- <dossier-des-photos>`. Le générateur écrit le GLB dans apps/web/public/models et la lumière HDR dans apps/web/public/media et Frites-M-v2.blend deux niveaux au-dessus du dossier fourni.
+
+### Composer mon menu
+
+Les 13 burgers Signatures et Smash acceptent une formule ou un burger seul. La formule initialise les frites M et le Pepsi 33 cl. On peut les remplacer, ajouter un dip et des suppléments. Les prix indicatifs de la carte publique https://bnwburger.com/la-carte/ sont codés en centimes dans apps/web/src/app/menu/order.ts. Les tailles sans tarif distinct reprennent le prix de départ. Le panier totalise les produits à l’unité, sans remise de formule. Les choix et montants doivent être validés à Mons. La caisse reçoit uniquement le récapitulatif que le client lui montre sur son téléphone.
 
 ## 2 · Validation avec le responsable de Mons
 
